@@ -265,7 +265,18 @@ export const App: React.FC = () => {
             <span>
               <strong>Update available:</strong> Realistic Engine Simulator{' '}
               <span className="tabular">v{updateState.latestRelease.version}</span> is ready (installed{' '}
-              <span className="tabular">v{updateState.currentVersion}</span>).
+              <span className="tabular">v{updateState.currentVersion}</span>)
+              {updateState.updatePlan && updateState.updatePlan.mode !== 'full-installer' ? (
+                <span className="tabular">
+                  {' '}— Delta patch:{' '}
+                  {updateState.updatePlan.downloadBytes < 1024 * 1024
+                    ? `${(updateState.updatePlan.downloadBytes / 1024).toFixed(1)} KB`
+                    : `${(updateState.updatePlan.downloadBytes / (1024 * 1024)).toFixed(2)} MB`}{' '}
+                  (saves {updateState.updatePlan.savedPercent.toFixed(1)}%)
+                </span>
+              ) : (
+                '.'
+              )}
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -550,6 +561,7 @@ export const App: React.FC = () => {
         onPauseDownload={() => void updateClientRef.current?.pauseDownload()}
         onResumeDownload={() => void updateClientRef.current?.resumeDownload()}
         onCancelDownload={() => void updateClientRef.current?.cancelDownload()}
+        onSwitchToFullInstaller={() => void updateClientRef.current?.switchToFullInstaller()}
         onInstallNow={() => void updateClientRef.current?.installUpdate()}
         onOpenReleasePage={(url) => void updateClientRef.current?.openReleasePage(url)}
       />

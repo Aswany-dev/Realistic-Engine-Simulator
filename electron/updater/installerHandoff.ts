@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export interface HandoffRequest {
@@ -13,9 +13,26 @@ export interface HandoffRequest {
   helperScriptPath: string;
 }
 
+export interface DeltaHandoffRequest {
+  transactionPath: string;
+  userDataPath: string;
+  currentExePath: string;
+  fromVersion: string;
+  toVersion: string;
+  helperScriptPath: string;
+}
+
 export interface HandoffResult {
   ok: boolean;
   error?: string;
+}
+
+async function copyRunnerScript(helperScriptPath: string, userDataPath: string): Promise<string> {
+  const updatesDir = join(userDataPath, 'updates');
+  await mkdir(updatesDir, { recursive: true });
+  const runnerPath = join(updatesDir, 'runner-apply-update.ps1');
+  await copyFile(helperScriptPath, runnerPath);
+  return runnerPath;
 }
 
 export async function launchWindowsInstallerHandoff(req: HandoffRequest): Promise<HandoffResult> {
@@ -37,6 +54,7 @@ export async function launchWindowsInstallerHandoff(req: HandoffRequest): Promis
   const targetExePath = isPortable ? (req.portableExecutablePath as string) : req.currentExePath;
   const resultPath = join(req.userDataPath, 'updates', 'last-update-result.json');
   const pendingPath = join(req.userDataPath, 'updates', 'pending-update.json');
+  const runnerPath = await copyRunnerScript(req.helperScriptPath, req.userDataPath);
 
   await writeFile(
     pendingPath,
@@ -63,7 +81,7 @@ export async function launchWindowsInstallerHandoff(req: HandoffRequest): Promis
       '-ExecutionPolicy',
       'Bypass',
       '-File',
-      req.helperScriptPath,
+      runnerPath,
       '-ParentPid',
       String(process.pid),
       '-InstallerPath',
@@ -72,6 +90,81 @@ export async function launchWindowsInstallerHandoff(req: HandoffRequest): Promis
       isPortable ? 'portable' : 'nsis',
       '-TargetExePath',
       targetExePath,
+      '-ResultPath',
+      resultPath,
+      '-FromVersion',
+      req.fromVersion,
+      '-ToVersion',
+      req.toVersion,
+    ],
+    {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    }
+  );
+  child.unref();
+
+  return { ok: true };
+}
+
+/**
+ * Copies apply-update.ps1 into %APPDATA% before spawning so the installed copy inside
+ * resources/updater/ is unlocked and can itself be delta-patched safely.
+ */
+export async function launchWindowsDeltaHandoff(req: DeltaHandoffRequest): Promise<HandoffResult> {
+  if (process.platform !== 'win32') {
+    return {
+      ok: false,
+      error: 'Automatic in-place delta installation is supported on Windows desktop builds only.',
+    };
+  }
+
+  if (!existsSync(req.transactionPath)) {
+    return { ok: false, error: 'Verified delta transaction plan is missing on disk.' };
+  }
+  if (!existsSync(req.helperScriptPath)) {
+    return { ok: false, error: 'Updater helper script (apply-update.ps1) is missing.' };
+  }
+
+  const resultPath = join(req.userDataPath, 'updates', 'last-update-result.json');
+  const pendingPath = join(req.userDataPath, 'updates', 'pending-update.json');
+  const runnerPath = await copyRunnerScript(req.helperScriptPath, req.userDataPath);
+
+  await writeFile(
+    pendingPath,
+    JSON.stringify(
+      {
+        mode: 'delta',
+        fromVersion: req.fromVersion,
+        toVersion: req.toVersion,
+        transactionPath: req.transactionPath,
+        targetExePath: req.currentExePath,
+        startedAt: new Date().toISOString(),
+      },
+      null,
+      2
+    ),
+    'utf8'
+  );
+
+  const child = spawn(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      runnerPath,
+      '-ParentPid',
+      String(process.pid),
+      '-Mode',
+      'delta',
+      '-TransactionPath',
+      req.transactionPath,
+      '-TargetExePath',
+      req.currentExePath,
       '-ResultPath',
       resultPath,
       '-FromVersion',

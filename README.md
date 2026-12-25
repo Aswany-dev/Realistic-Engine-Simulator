@@ -73,6 +73,7 @@ Every built-in engine sound is synthesized in real time at **48 kHz stereo** ins
 | `Z` | Gear down (with rev-match blip) |
 | `Space` | Momentary rev blip |
 | `E` | Start / stop ignition |
+| `C` | Physical 4-stage cold start sequence |
 | `G` | Toggle Automatic / Manual transmission |
 | `T` | Toggle Traction Control |
 | `A` | Toggle Auto-Drive dyno cycle |
@@ -80,15 +81,16 @@ Every built-in engine sound is synthesized in real time at **48 kHz stereo** ins
 
 Every action also has a clickable GUI button and holdable pointer-capture pedal.
 
-## Windows Desktop App & Automatic Updates (Windows 10 / 11)
+## Windows Desktop App & Differential Delta Updates (Windows 10 / 11)
 
 Download pre-built standalone Windows executables from the **[GitHub Releases page](https://github.com/Aswany-dev/Realistic-Engine-Simulator/releases)** — no Node.js, Python, or developer dependencies required:
 
-- **`Realistic-Engine-Simulator-Setup-<version>.exe`** — Guided NSIS installer with Start Menu & Desktop shortcuts, custom icon, version metadata, and preserved `%APPDATA%` user settings/presets.
+- **`Realistic-Engine-Simulator-Setup-<version>.exe`** — Guided NSIS installer with modular unpacked packaging (`modular-unpacked-v1`), Start Menu & Desktop shortcuts, custom icon, version metadata, and preserved `%APPDATA%` user settings/presets.
 - **`Realistic-Engine-Simulator-Portable-<version>.exe`** — Single-file portable app (no install needed).
-- **`SHA256SUMS.txt`** — Cryptographic SHA-256 verification manifest for every release.
+- **`update-manifest-<version>.json`**, **`app-layer-<version>.respack`**, **`delta-<from>-to-<version>.respatch`** — Differential update manifest, modular app layer, and compact Zstandard binary delta patches (`RESDELTA v1`) so normal updates download only changed bytes instead of ~116 MB.
+- **`SHA256SUMS.txt`** — Cryptographic SHA-256 verification manifest covering every release asset.
 
-Once installed, the built-in **Software Updates** system (**Settings & Updates**) checks GitHub Releases over HTTPS on startup (toggleable), verifies downloaded installers via SHA-256 checksums and Windows Authenticode signatures when signed, safely closes running files before upgrading, preserves all saved presets/settings, and restarts automatically.
+Once installed (from `v1.2.0` onward), the built-in **Software Updates** system (**Settings & Updates**) connects to GitHub Releases over HTTPS, selects the smallest safe path (direct delta, Dijkstra multi-hop chain, selective modular file sync, or explicit full-installer fallback), verifies SHA-256 checksums before and after patching copies in staging, displays Full vs. Actual Download and Data Saved (`%`), applies updates safely with backup and automatic rollback, preserves all saved presets/settings, and restarts automatically.
 
 ![Settings & Software Updates](docs/screenshots/updates-settings.png)
 

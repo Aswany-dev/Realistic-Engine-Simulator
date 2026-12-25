@@ -6,7 +6,12 @@ export interface ReleaseConfig {
   githubRepo: string;
   installerAssetPattern: RegExp;
   portableAssetPattern: RegExp;
+  manifestAssetPattern: RegExp;
+  appLayerAssetPattern: RegExp;
+  deltaAssetPattern: RegExp;
   checksumAssetName: string;
+  /** Maximum fraction of full installer size allowed before falling back to full installer. */
+  deltaMaxSizeRatio: number;
   allowedDownloadHosts: readonly string[];
   /**
    * When true, unsigned Windows installers are rejected.
@@ -34,7 +39,11 @@ export const RELEASE_CONFIG: ReleaseConfig = {
   githubRepo: 'Realistic-Engine-Simulator',
   installerAssetPattern: /^Realistic-Engine-Simulator-Setup-(\d+\.\d+\.\d+)\.exe$/i,
   portableAssetPattern: /^Realistic-Engine-Simulator-Portable-(\d+\.\d+\.\d+)\.exe$/i,
+  manifestAssetPattern: /^update-manifest-(\d+\.\d+\.\d+)\.json$/i,
+  appLayerAssetPattern: /^app-layer-(\d+\.\d+\.\d+)\.respack$/i,
+  deltaAssetPattern: /^delta-(\d+\.\d+\.\d+)-to-(\d+\.\d+\.\d+)\.respatch$/i,
   checksumAssetName: 'SHA256SUMS.txt',
+  deltaMaxSizeRatio: 0.7,
   allowedDownloadHosts: [
     'github.com',
     'objects.githubusercontent.com',
@@ -46,11 +55,15 @@ export const RELEASE_CONFIG: ReleaseConfig = {
   requestTimeoutMs: 15_000,
   maxRedirects: 6,
   maxRetries: 3,
-  userAgent: 'Realistic-Engine-Simulator-Updater/1.0',
+  userAgent: 'Realistic-Engine-Simulator-Updater/1.2',
 };
 
 export function getLatestReleaseApiUrl(config: ReleaseConfig = RELEASE_CONFIG): string {
   return `https://api.github.com/repos/${encodeURIComponent(config.githubOwner)}/${encodeURIComponent(config.githubRepo)}/releases/latest`;
+}
+
+export function getReleasesListApiUrl(config: ReleaseConfig = RELEASE_CONFIG, perPage = 20): string {
+  return `https://api.github.com/repos/${encodeURIComponent(config.githubOwner)}/${encodeURIComponent(config.githubRepo)}/releases?per_page=${Math.max(1, Math.min(50, Math.round(perPage)))}`;
 }
 
 export function getReleasesPageUrl(config: ReleaseConfig = RELEASE_CONFIG): string {

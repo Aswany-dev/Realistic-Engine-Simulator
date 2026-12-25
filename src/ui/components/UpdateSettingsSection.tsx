@@ -21,6 +21,8 @@ function statusBadge(status: UpdateStateSnapshot['status']): { label: string; cl
       return { label: 'Paused', className: 'led-pill warn' };
     case 'verifying':
       return { label: 'Verifying Security', className: 'led-pill info' };
+    case 'patching':
+      return { label: 'Applying Delta Patch', className: 'led-pill info' };
     case 'ready-to-install':
       return { label: 'Ready to Install', className: 'led-pill ok' };
     case 'installing':
@@ -34,6 +36,25 @@ function statusBadge(status: UpdateStateSnapshot['status']): { label: string; cl
     default:
       return { label: 'Not Checked Yet', className: 'led-pill' };
   }
+}
+
+function packagingModeLabel(mode: UpdateStateSnapshot['packagingMode']): string {
+  switch (mode) {
+    case 'modular':
+      return 'Modular Delta-Ready';
+    case 'portable':
+      return 'Windows Portable';
+    case 'legacy-asar':
+      return 'Legacy Packaging';
+    default:
+      return 'Web Preview';
+  }
+}
+
+function formatCompactBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export const UpdateSettingsSection: React.FC<UpdateSettingsSectionProps> = ({
@@ -51,11 +72,15 @@ export const UpdateSettingsSection: React.FC<UpdateSettingsSectionProps> = ({
     ? `v${updateState.latestRelease.version}`
     : '—';
 
+  const plan = updateState.updatePlan;
+  const isDelta = Boolean(plan && plan.mode !== 'full-installer');
+
   const hasActionableUpdate =
     updateState.status === 'available' ||
     updateState.status === 'downloading' ||
     updateState.status === 'paused' ||
     updateState.status === 'verifying' ||
+    updateState.status === 'patching' ||
     updateState.status === 'ready-to-install' ||
     updateState.status === 'installing';
 
@@ -70,9 +95,12 @@ export const UpdateSettingsSection: React.FC<UpdateSettingsSectionProps> = ({
             <span className="led-dot" />
             {badge.label}
           </span>
-          <span className="mini-badge">
-            {updateState.isDesktop ? (updateState.isPortable ? 'Windows Portable' : 'Windows Desktop') : 'Web Preview'}
-          </span>
+          <span className="mini-badge">{packagingModeLabel(updateState.packagingMode)}</span>
+          {isDelta && plan && (
+            <span className="strategy-badge delta">
+              {formatCompactBytes(plan.downloadBytes)} vs {formatCompactBytes(plan.fullDownloadBytes)} · Saves {plan.savedPercent.toFixed(1)}%
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

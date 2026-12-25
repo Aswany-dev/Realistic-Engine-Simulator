@@ -1,0 +1,3369 @@
+{
+  "schemaVersion": 1,
+  "configVersion": "1.2.0",
+  "engineCount": 20,
+  "engines": [
+    {
+      "id": "muscle-v8-crossplane",
+      "name": "Muscle V8 (Cross-plane)",
+      "shortName": "Cross-plane V8",
+      "code": "6.2L OHV-90",
+      "category": "automotive",
+      "layout": "V8_CROSS",
+      "cylinders": 8,
+      "displacementL": 6.2,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-8-4-3-6-5-7-2",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.72,
+          "volumeScale": 1.04
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 90,
+          "bank": 1,
+          "runnerLengthM": 0.68,
+          "volumeScale": 0.98
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 180,
+          "bank": 1,
+          "runnerLengthM": 0.71,
+          "volumeScale": 1.02
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 270,
+          "bank": 0,
+          "runnerLengthM": 0.69,
+          "volumeScale": 0.97
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 360,
+          "bank": 1,
+          "runnerLengthM": 0.73,
+          "volumeScale": 1.03
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 450,
+          "bank": 0,
+          "runnerLengthM": 0.7,
+          "volumeScale": 0.99
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 540,
+          "bank": 0,
+          "runnerLengthM": 0.74,
+          "volumeScale": 1.05
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 630,
+          "bank": 1,
+          "runnerLengthM": 0.67,
+          "volumeScale": 0.96
+        }
+      ],
+      "idleRpm": 720,
+      "redlineRpm": 6500,
+      "maxRpm": 7000,
+      "flywheelInertia": 0.34,
+      "torqueCurve": [
+        {
+          "rpm": 700,
+          "nm": 375
+        },
+        {
+          "rpm": 1500,
+          "nm": 495
+        },
+        {
+          "rpm": 2500,
+          "nm": 560
+        },
+        {
+          "rpm": 3500,
+          "nm": 605
+        },
+        {
+          "rpm": 4600,
+          "nm": 625
+        },
+        {
+          "rpm": 5600,
+          "nm": 585
+        },
+        {
+          "rpm": 6500,
+          "nm": 510
+        },
+        {
+          "rpm": 7000,
+          "nm": 420
+        }
+      ],
+      "peakHp": 460,
+      "peakTorqueNm": 625,
+      "vehicleMassKg": 1680,
+      "dragAreaM2": 0.72,
+      "finalDrive": 3.73,
+      "wheelRadiusM": 0.345,
+      "gearRatios": [
+        3.22,
+        2.13,
+        1.51,
+        1.15,
+        0.85,
+        0.64
+      ],
+      "reverseRatio": 3.1,
+      "accentColor": "#F59E0B",
+      "description": "Classic 90-degree pushrod American V8 with a 90° cross-plane crankshaft. Heavy low-end torque and lumpy cam overlap.",
+      "acousticNotes": "Listen for the uneven 90°/180°/270°/180° per-bank pulse cadence creating the signature deep burble and lope at idle.",
+      "defaultExhaust": "chambered_muscle",
+      "defaultHeader": "long_tube",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "ignition_cut",
+      "operatingTempC": 92,
+      "maxOilPressureBar": 4.8,
+      "crankRpm": 210,
+      "starterDurationS": 0.95,
+      "acoustics": {
+        "attackMs": 0.55,
+        "decayMs": 9.8,
+        "tailMs": 26,
+        "brightness": 0.82,
+        "subWeight": 1.48,
+        "metallicEdge": 0.32,
+        "rasp": 0.48,
+        "idleCov": 0.14,
+        "camLope": 0.28,
+        "bankCrossMix": 0.22,
+        "pipeLengthM": 2.35,
+        "waveguideFeedback": 0.52,
+        "waveguideDamping": 0.46,
+        "formants": [
+          {
+            "freqHz": 118,
+            "q": 2.1,
+            "gainDb": 7.5
+          },
+          {
+            "freqHz": 325,
+            "q": 1.6,
+            "gainDb": 4
+          },
+          {
+            "freqHz": 1150,
+            "q": 1.2,
+            "gainDb": -1
+          }
+        ],
+        "intakeFreqHz": 260,
+        "intakeGain": 0.52,
+        "mechanicalGain": 0.35,
+        "saturationDrive": 2.55,
+        "saturationBias": 0.22,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.72,
+        "overrunPopDefault": 0.55
+      }
+    },
+    {
+      "id": "supercharged-v8",
+      "name": "Supercharged V8",
+      "shortName": "SC V8 6.2L",
+      "code": "6.2L TVS-2700",
+      "category": "automotive",
+      "layout": "V8_CROSS",
+      "cylinders": 8,
+      "displacementL": 6.2,
+      "cycleDeg": 720,
+      "aspiration": "SUPERCHARGED",
+      "firingOrder": "1-8-4-3-6-5-7-2",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.7,
+          "volumeScale": 1.05
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 90,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 0.99
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 180,
+          "bank": 1,
+          "runnerLengthM": 0.69,
+          "volumeScale": 1.02
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 270,
+          "bank": 0,
+          "runnerLengthM": 0.68,
+          "volumeScale": 0.97
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 360,
+          "bank": 1,
+          "runnerLengthM": 0.71,
+          "volumeScale": 1.04
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 450,
+          "bank": 0,
+          "runnerLengthM": 0.67,
+          "volumeScale": 0.98
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 540,
+          "bank": 0,
+          "runnerLengthM": 0.72,
+          "volumeScale": 1.06
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 630,
+          "bank": 1,
+          "runnerLengthM": 0.65,
+          "volumeScale": 0.96
+        }
+      ],
+      "idleRpm": 760,
+      "redlineRpm": 6400,
+      "maxRpm": 6800,
+      "flywheelInertia": 0.36,
+      "torqueCurve": [
+        {
+          "rpm": 750,
+          "nm": 490
+        },
+        {
+          "rpm": 1500,
+          "nm": 670
+        },
+        {
+          "rpm": 2500,
+          "nm": 760
+        },
+        {
+          "rpm": 3800,
+          "nm": 840
+        },
+        {
+          "rpm": 4800,
+          "nm": 880
+        },
+        {
+          "rpm": 5700,
+          "nm": 820
+        },
+        {
+          "rpm": 6400,
+          "nm": 740
+        },
+        {
+          "rpm": 6800,
+          "nm": 620
+        }
+      ],
+      "peakHp": 717,
+      "peakTorqueNm": 880,
+      "vehicleMassKg": 1960,
+      "dragAreaM2": 0.78,
+      "finalDrive": 3.09,
+      "wheelRadiusM": 0.352,
+      "gearRatios": [
+        4.71,
+        3.14,
+        2.1,
+        1.67,
+        1.29,
+        1,
+        0.84,
+        0.67
+      ],
+      "reverseRatio": 3.3,
+      "accentColor": "#F97316",
+      "description": "Brutal twin-screw supercharged cross-plane V8 built for instantaneous low-RPM boost and relentless straight-line thrust.",
+      "acousticNotes": "Combines thunderous cross-plane V8 bass with a rising gear-coupled positive-displacement supercharger whine on throttle.",
+      "defaultSupercharger": {
+        "enabled": true,
+        "type": "twin_screw",
+        "pulleyRatio": 2.65,
+        "whineLevel": 0.88
+      },
+      "defaultExhaust": "sport_catback",
+      "defaultHeader": "long_tube",
+      "defaultIntake": "compressor_plenum",
+      "defaultRevLimiterType": "ignition_cut",
+      "operatingTempC": 94,
+      "maxOilPressureBar": 5.2,
+      "crankRpm": 205,
+      "starterDurationS": 1.05,
+      "acoustics": {
+        "attackMs": 0.5,
+        "decayMs": 9.2,
+        "tailMs": 24,
+        "brightness": 0.9,
+        "subWeight": 1.52,
+        "metallicEdge": 0.4,
+        "rasp": 0.55,
+        "idleCov": 0.12,
+        "camLope": 0.22,
+        "bankCrossMix": 0.28,
+        "pipeLengthM": 2.25,
+        "waveguideFeedback": 0.5,
+        "waveguideDamping": 0.48,
+        "formants": [
+          {
+            "freqHz": 112,
+            "q": 2,
+            "gainDb": 8
+          },
+          {
+            "freqHz": 340,
+            "q": 1.5,
+            "gainDb": 4.5
+          },
+          {
+            "freqHz": 1450,
+            "q": 1.3,
+            "gainDb": 1.5
+          }
+        ],
+        "intakeFreqHz": 980,
+        "intakeGain": 0.78,
+        "mechanicalGain": 0.46,
+        "saturationDrive": 2.75,
+        "saturationBias": 0.2,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.68,
+        "overrunPopDefault": 0.62
+      }
+    },
+    {
+      "id": "flat-plane-v8",
+      "name": "Flat-plane V8",
+      "shortName": "Flat-plane V8",
+      "code": "4.5L DOHC-180",
+      "category": "automotive",
+      "layout": "V8_FLAT",
+      "cylinders": 8,
+      "displacementL": 4.5,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-5-3-7-4-8-2-6",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 90,
+          "bank": 1,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 180,
+          "bank": 0,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 270,
+          "bank": 1,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 450,
+          "bank": 1,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 540,
+          "bank": 0,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 630,
+          "bank": 1,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 1050,
+      "redlineRpm": 9000,
+      "maxRpm": 9400,
+      "flywheelInertia": 0.145,
+      "torqueCurve": [
+        {
+          "rpm": 1000,
+          "nm": 245
+        },
+        {
+          "rpm": 2500,
+          "nm": 350
+        },
+        {
+          "rpm": 4000,
+          "nm": 435
+        },
+        {
+          "rpm": 5500,
+          "nm": 505
+        },
+        {
+          "rpm": 6500,
+          "nm": 540
+        },
+        {
+          "rpm": 7800,
+          "nm": 515
+        },
+        {
+          "rpm": 9000,
+          "nm": 455
+        },
+        {
+          "rpm": 9400,
+          "nm": 380
+        }
+      ],
+      "peakHp": 562,
+      "peakTorqueNm": 540,
+      "vehicleMassKg": 1480,
+      "dragAreaM2": 0.62,
+      "finalDrive": 4.3,
+      "wheelRadiusM": 0.34,
+      "gearRatios": [
+        3.08,
+        2.18,
+        1.63,
+        1.29,
+        1.03,
+        0.84,
+        0.69
+      ],
+      "reverseRatio": 3.18,
+      "accentColor": "#EF4444",
+      "description": "High-revving Italian-inspired 180° flat-plane crank V8 with lightweight internals and equal-length 4-into-1 headers.",
+      "acousticNotes": "Zero cross-plane lope: each bank acts like a crisp 4-cylinder firing evenly at 180°, merging into a piercing 9,000 RPM exotic scream.",
+      "defaultExhaust": "titanium_race",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "itb_trumpets",
+      "defaultRevLimiterType": "race_bounce",
+      "operatingTempC": 96,
+      "maxOilPressureBar": 6.2,
+      "crankRpm": 250,
+      "starterDurationS": 0.72,
+      "acoustics": {
+        "attackMs": 0.24,
+        "decayMs": 4.4,
+        "tailMs": 11.5,
+        "brightness": 1.56,
+        "subWeight": 0.56,
+        "metallicEdge": 0.92,
+        "rasp": 0.98,
+        "idleCov": 0.04,
+        "camLope": 0.03,
+        "bankCrossMix": 0.62,
+        "pipeLengthM": 1.68,
+        "waveguideFeedback": 0.58,
+        "waveguideDamping": 0.3,
+        "formants": [
+          {
+            "freqHz": 390,
+            "q": 2.8,
+            "gainDb": 5.5
+          },
+          {
+            "freqHz": 1120,
+            "q": 3.1,
+            "gainDb": 7
+          },
+          {
+            "freqHz": 2650,
+            "q": 2.4,
+            "gainDb": 5
+          }
+        ],
+        "intakeFreqHz": 1100,
+        "intakeGain": 0.72,
+        "mechanicalGain": 0.42,
+        "saturationDrive": 3.15,
+        "saturationBias": 0.06,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.5,
+        "overrunPopDefault": 0.45
+      }
+    },
+    {
+      "id": "exotic-v10",
+      "name": "Exotic V10",
+      "shortName": "Exotic V10",
+      "code": "5.2L V10-90",
+      "category": "automotive",
+      "layout": "V10_ODD",
+      "cylinders": 10,
+      "displacementL": 5.2,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-6-5-10-2-7-3-8-4-9",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.6,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 54,
+          "bank": 1,
+          "runnerLengthM": 0.58,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 144,
+          "bank": 0,
+          "runnerLengthM": 0.6,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 10,
+          "angleDeg": 198,
+          "bank": 1,
+          "runnerLengthM": 0.58,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 288,
+          "bank": 1,
+          "runnerLengthM": 0.59,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 342,
+          "bank": 0,
+          "runnerLengthM": 0.6,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 432,
+          "bank": 0,
+          "runnerLengthM": 0.61,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 486,
+          "bank": 1,
+          "runnerLengthM": 0.59,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 576,
+          "bank": 1,
+          "runnerLengthM": 0.59,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 9,
+          "angleDeg": 630,
+          "bank": 0,
+          "runnerLengthM": 0.61,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 920,
+      "redlineRpm": 8700,
+      "maxRpm": 9100,
+      "flywheelInertia": 0.16,
+      "torqueCurve": [
+        {
+          "rpm": 900,
+          "nm": 310
+        },
+        {
+          "rpm": 2200,
+          "nm": 415
+        },
+        {
+          "rpm": 3800,
+          "nm": 485
+        },
+        {
+          "rpm": 5200,
+          "nm": 535
+        },
+        {
+          "rpm": 6500,
+          "nm": 580
+        },
+        {
+          "rpm": 7600,
+          "nm": 550
+        },
+        {
+          "rpm": 8700,
+          "nm": 500
+        },
+        {
+          "rpm": 9100,
+          "nm": 420
+        }
+      ],
+      "peakHp": 630,
+      "peakTorqueNm": 580,
+      "vehicleMassKg": 1520,
+      "dragAreaM2": 0.6,
+      "finalDrive": 3.92,
+      "wheelRadiusM": 0.342,
+      "gearRatios": [
+        3.13,
+        2.08,
+        1.51,
+        1.18,
+        0.94,
+        0.78,
+        0.64
+      ],
+      "reverseRatio": 2.9,
+      "accentColor": "#EAB308",
+      "description": "Odd-firing 90° V10 supercar engine with a haunting dual-5-cylinder harmonic howl soaring cleanly to 8,700 RPM.",
+      "acousticNotes": "Alternating 54°/90° firing spacing creates the unmistakable supercar V10 warble, richest between 5,000 and 8,700 RPM.",
+      "defaultExhaust": "titanium_race",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "itb_trumpets",
+      "defaultRevLimiterType": "race_bounce",
+      "operatingTempC": 95,
+      "maxOilPressureBar": 5.8,
+      "crankRpm": 240,
+      "starterDurationS": 0.8,
+      "acoustics": {
+        "attackMs": 0.28,
+        "decayMs": 4.8,
+        "tailMs": 12.5,
+        "brightness": 1.52,
+        "subWeight": 0.7,
+        "metallicEdge": 0.88,
+        "rasp": 0.86,
+        "idleCov": 0.05,
+        "camLope": 0.04,
+        "bankCrossMix": 0.54,
+        "pipeLengthM": 1.72,
+        "waveguideFeedback": 0.6,
+        "waveguideDamping": 0.32,
+        "formants": [
+          {
+            "freqHz": 420,
+            "q": 3,
+            "gainDb": 6
+          },
+          {
+            "freqHz": 1180,
+            "q": 3.4,
+            "gainDb": 7.5
+          },
+          {
+            "freqHz": 2550,
+            "q": 2.6,
+            "gainDb": 4.8
+          }
+        ],
+        "intakeFreqHz": 940,
+        "intakeGain": 0.75,
+        "mechanicalGain": 0.36,
+        "saturationDrive": 2.9,
+        "saturationBias": 0.12,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.58,
+        "overrunPopDefault": 0.58
+      }
+    },
+    {
+      "id": "grand-tourer-v12",
+      "name": "Grand Tourer V12",
+      "shortName": "GT V12 6.5L",
+      "code": "6.5L V12-65",
+      "category": "automotive",
+      "layout": "V12",
+      "cylinders": 12,
+      "displacementL": 6.5,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-7-5-11-3-9-6-12-2-8-4-10",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 60,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 120,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 11,
+          "angleDeg": 180,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 240,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 9,
+          "angleDeg": 300,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 360,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 12,
+          "angleDeg": 420,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 480,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 540,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 600,
+          "bank": 1,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 10,
+          "angleDeg": 660,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 850,
+      "redlineRpm": 9250,
+      "maxRpm": 9600,
+      "flywheelInertia": 0.19,
+      "torqueCurve": [
+        {
+          "rpm": 850,
+          "nm": 390
+        },
+        {
+          "rpm": 2000,
+          "nm": 520
+        },
+        {
+          "rpm": 3500,
+          "nm": 590
+        },
+        {
+          "rpm": 5000,
+          "nm": 645
+        },
+        {
+          "rpm": 6800,
+          "nm": 718
+        },
+        {
+          "rpm": 8000,
+          "nm": 690
+        },
+        {
+          "rpm": 9250,
+          "nm": 620
+        },
+        {
+          "rpm": 9600,
+          "nm": 520
+        }
+      ],
+      "peakHp": 789,
+      "peakTorqueNm": 718,
+      "vehicleMassKg": 1630,
+      "dragAreaM2": 0.66,
+      "finalDrive": 3.85,
+      "wheelRadiusM": 0.35,
+      "gearRatios": [
+        3.34,
+        2.27,
+        1.65,
+        1.29,
+        1.03,
+        0.84,
+        0.68
+      ],
+      "reverseRatio": 3.1,
+      "accentColor": "#DC2626",
+      "description": "Naturally aspirated 65° V12 grand tourer. Silky-smooth 60° firing density produces a liquid metallic trumpet symphony.",
+      "acousticNotes": "Notice the ultra-dense, velvety 6th/12th-order harmonic blend with almost zero pulse roughness between firings.",
+      "defaultExhaust": "sport_catback",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "velocity_stacks",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 93,
+      "maxOilPressureBar": 6,
+      "crankRpm": 235,
+      "starterDurationS": 0.86,
+      "acoustics": {
+        "attackMs": 0.3,
+        "decayMs": 4.5,
+        "tailMs": 13,
+        "brightness": 1.44,
+        "subWeight": 0.72,
+        "metallicEdge": 0.78,
+        "rasp": 0.52,
+        "idleCov": 0.025,
+        "camLope": 0.02,
+        "bankCrossMix": 0.74,
+        "pipeLengthM": 1.98,
+        "waveguideFeedback": 0.62,
+        "waveguideDamping": 0.28,
+        "formants": [
+          {
+            "freqHz": 460,
+            "q": 3.5,
+            "gainDb": 6.2
+          },
+          {
+            "freqHz": 1360,
+            "q": 4,
+            "gainDb": 7.4
+          },
+          {
+            "freqHz": 2950,
+            "q": 2.8,
+            "gainDb": 4.2
+          }
+        ],
+        "intakeFreqHz": 1020,
+        "intakeGain": 0.68,
+        "mechanicalGain": 0.28,
+        "saturationDrive": 2.4,
+        "saturationBias": 0.04,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.44,
+        "overrunPopDefault": 0.28
+      }
+    },
+    {
+      "id": "grand-prix-v10",
+      "name": "Grand Prix V10",
+      "shortName": "GP V10 3.0L",
+      "code": "3.0L F1-V10",
+      "category": "automotive",
+      "layout": "V10_EVEN",
+      "cylinders": 10,
+      "displacementL": 3,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-6-2-7-3-8-4-9-5-10",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 72,
+          "bank": 1,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 144,
+          "bank": 0,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 216,
+          "bank": 1,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 288,
+          "bank": 0,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 360,
+          "bank": 1,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 432,
+          "bank": 0,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 9,
+          "angleDeg": 504,
+          "bank": 1,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 576,
+          "bank": 0,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 10,
+          "angleDeg": 648,
+          "bank": 1,
+          "runnerLengthM": 0.36,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 4200,
+      "redlineRpm": 19000,
+      "maxRpm": 19600,
+      "flywheelInertia": 0.042,
+      "torqueCurve": [
+        {
+          "rpm": 4000,
+          "nm": 185
+        },
+        {
+          "rpm": 7000,
+          "nm": 245
+        },
+        {
+          "rpm": 10000,
+          "nm": 295
+        },
+        {
+          "rpm": 13000,
+          "nm": 342
+        },
+        {
+          "rpm": 15500,
+          "nm": 360
+        },
+        {
+          "rpm": 17500,
+          "nm": 352
+        },
+        {
+          "rpm": 19000,
+          "nm": 332
+        },
+        {
+          "rpm": 19600,
+          "nm": 280
+        }
+      ],
+      "peakHp": 890,
+      "peakTorqueNm": 360,
+      "vehicleMassKg": 605,
+      "dragAreaM2": 0.85,
+      "finalDrive": 4.55,
+      "wheelRadiusM": 0.33,
+      "gearRatios": [
+        2.85,
+        2.24,
+        1.82,
+        1.5,
+        1.27,
+        1.09,
+        0.96
+      ],
+      "reverseRatio": 2.8,
+      "accentColor": "#38BDF8",
+      "description": "Ultra-lightweight 3.0-liter Formula V10 turning 19,000 RPM with pneumatic valves and razor-thin Inconel 5-into-1 headers.",
+      "acousticNotes": "Lightning-fast rev sweep, 4,200 RPM staccato race idle, and a piercing 850–3,700 Hz harmonic wail reminiscent of classic Grand Prix eras.",
+      "defaultExhaust": "straight_pipe",
+      "defaultHeader": "inconel_f1",
+      "defaultIntake": "velocity_stacks",
+      "defaultRevLimiterType": "race_bounce",
+      "operatingTempC": 102,
+      "maxOilPressureBar": 7.4,
+      "crankRpm": 800,
+      "starterDurationS": 0.45,
+      "acoustics": {
+        "attackMs": 0.14,
+        "decayMs": 2.1,
+        "tailMs": 6.2,
+        "brightness": 2.05,
+        "subWeight": 0.28,
+        "metallicEdge": 1.28,
+        "rasp": 1.15,
+        "idleCov": 0.03,
+        "camLope": 0.02,
+        "bankCrossMix": 0.68,
+        "pipeLengthM": 1.05,
+        "waveguideFeedback": 0.64,
+        "waveguideDamping": 0.2,
+        "formants": [
+          {
+            "freqHz": 850,
+            "q": 3.6,
+            "gainDb": 7.5
+          },
+          {
+            "freqHz": 1950,
+            "q": 3.8,
+            "gainDb": 8.5
+          },
+          {
+            "freqHz": 3700,
+            "q": 2.8,
+            "gainDb": 6.2
+          }
+        ],
+        "intakeFreqHz": 1650,
+        "intakeGain": 0.92,
+        "mechanicalGain": 0.62,
+        "saturationDrive": 3.4,
+        "saturationBias": 0.03,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.38,
+        "overrunPopDefault": 0.25
+      }
+    },
+    {
+      "id": "air-cooled-flat-6",
+      "name": "Air-cooled Flat-six",
+      "shortName": "Flat-6 3.6L",
+      "code": "3.6L AIR-H6",
+      "category": "automotive",
+      "layout": "FLAT6",
+      "cylinders": 6,
+      "displacementL": 3.6,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-6-2-4-3-5",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.5,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 120,
+          "bank": 1,
+          "runnerLengthM": 0.5,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 240,
+          "bank": 0,
+          "runnerLengthM": 0.5,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 360,
+          "bank": 1,
+          "runnerLengthM": 0.5,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 480,
+          "bank": 0,
+          "runnerLengthM": 0.5,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 600,
+          "bank": 1,
+          "runnerLengthM": 0.5,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 860,
+      "redlineRpm": 7200,
+      "maxRpm": 7600,
+      "flywheelInertia": 0.165,
+      "torqueCurve": [
+        {
+          "rpm": 850,
+          "nm": 210
+        },
+        {
+          "rpm": 2200,
+          "nm": 295
+        },
+        {
+          "rpm": 3600,
+          "nm": 345
+        },
+        {
+          "rpm": 4800,
+          "nm": 382
+        },
+        {
+          "rpm": 5600,
+          "nm": 395
+        },
+        {
+          "rpm": 6500,
+          "nm": 370
+        },
+        {
+          "rpm": 7200,
+          "nm": 325
+        },
+        {
+          "rpm": 7600,
+          "nm": 265
+        }
+      ],
+      "peakHp": 315,
+      "peakTorqueNm": 395,
+      "vehicleMassKg": 1290,
+      "dragAreaM2": 0.58,
+      "finalDrive": 3.78,
+      "wheelRadiusM": 0.325,
+      "gearRatios": [
+        3.5,
+        2.06,
+        1.41,
+        1.07,
+        0.86,
+        0.72
+      ],
+      "reverseRatio": 3.1,
+      "accentColor": "#FB923C",
+      "description": "Iconic dry-sump air-cooled horizontally opposed six with metallic finned cylinders and belt-driven cooling fan.",
+      "acousticNotes": "Listen for the dry, hollow metallic fin resonance, crisp 3rd-order howl, and the whistling cooling fan rising with RPM.",
+      "defaultExhaust": "sport_catback",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "itb_trumpets",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 108,
+      "maxOilPressureBar": 5.4,
+      "crankRpm": 230,
+      "starterDurationS": 0.82,
+      "acoustics": {
+        "attackMs": 0.34,
+        "decayMs": 6.2,
+        "tailMs": 14.5,
+        "brightness": 1.38,
+        "subWeight": 0.74,
+        "metallicEdge": 1.05,
+        "rasp": 0.96,
+        "idleCov": 0.08,
+        "camLope": 0.08,
+        "bankCrossMix": 0.58,
+        "pipeLengthM": 1.25,
+        "waveguideFeedback": 0.55,
+        "waveguideDamping": 0.36,
+        "formants": [
+          {
+            "freqHz": 540,
+            "q": 3.2,
+            "gainDb": 6.5
+          },
+          {
+            "freqHz": 1280,
+            "q": 3.4,
+            "gainDb": 7.2
+          },
+          {
+            "freqHz": 2650,
+            "q": 2.5,
+            "gainDb": 4.5
+          }
+        ],
+        "intakeFreqHz": 880,
+        "intakeGain": 0.76,
+        "mechanicalGain": 0.62,
+        "saturationDrive": 2.85,
+        "saturationBias": 0.14,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0.68,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.64,
+        "overrunPopDefault": 0.38
+      }
+    },
+    {
+      "id": "turbo-inline-6",
+      "name": "Turbocharged Inline-six",
+      "shortName": "Turbo I6 3.0L",
+      "code": "3.0L T-I6",
+      "category": "automotive",
+      "layout": "I6",
+      "cylinders": 6,
+      "displacementL": 3,
+      "cycleDeg": 720,
+      "aspiration": "TURBO",
+      "firingOrder": "1-5-3-6-2-4",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.44,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 120,
+          "bank": 0,
+          "runnerLengthM": 0.42,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 240,
+          "bank": 0,
+          "runnerLengthM": 0.43,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.44,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 480,
+          "bank": 0,
+          "runnerLengthM": 0.43,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 600,
+          "bank": 0,
+          "runnerLengthM": 0.42,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 760,
+      "redlineRpm": 7400,
+      "maxRpm": 7800,
+      "flywheelInertia": 0.22,
+      "torqueCurve": [
+        {
+          "rpm": 750,
+          "nm": 215
+        },
+        {
+          "rpm": 1800,
+          "nm": 280
+        },
+        {
+          "rpm": 2800,
+          "nm": 325
+        },
+        {
+          "rpm": 4000,
+          "nm": 350
+        },
+        {
+          "rpm": 5200,
+          "nm": 345
+        },
+        {
+          "rpm": 6400,
+          "nm": 320
+        },
+        {
+          "rpm": 7400,
+          "nm": 270
+        },
+        {
+          "rpm": 7800,
+          "nm": 215
+        }
+      ],
+      "peakHp": 510,
+      "peakTorqueNm": 635,
+      "vehicleMassKg": 1560,
+      "dragAreaM2": 0.65,
+      "finalDrive": 3.55,
+      "wheelRadiusM": 0.335,
+      "gearRatios": [
+        3.62,
+        2.25,
+        1.54,
+        1.18,
+        0.96,
+        0.78
+      ],
+      "reverseRatio": 3.1,
+      "accentColor": "#0EA5E9",
+      "description": "Inherently balanced single-bank inline-six boosted by a large single turbocharger with dramatic spool and lift-off blow-off flutter.",
+      "acousticNotes": "Smooth 120° exhaust cadence softened by the turbine wheel, soaring compressor whistle under boost, and crisp atmospheric BOV release.",
+      "defaultTurbo": {
+        "enabled": true,
+        "size": 0.66,
+        "targetBoostBar": 1.45,
+        "bovType": "flutter_surge"
+      },
+      "defaultExhaust": "titanium_race",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "ignition_cut",
+      "operatingTempC": 91,
+      "maxOilPressureBar": 5.1,
+      "crankRpm": 220,
+      "starterDurationS": 0.85,
+      "acoustics": {
+        "attackMs": 0.42,
+        "decayMs": 7.4,
+        "tailMs": 18,
+        "brightness": 1.15,
+        "subWeight": 0.96,
+        "metallicEdge": 0.62,
+        "rasp": 0.7,
+        "idleCov": 0.03,
+        "camLope": 0.03,
+        "bankCrossMix": 0.92,
+        "pipeLengthM": 2.15,
+        "waveguideFeedback": 0.56,
+        "waveguideDamping": 0.4,
+        "formants": [
+          {
+            "freqHz": 235,
+            "q": 2.6,
+            "gainDb": 6.2
+          },
+          {
+            "freqHz": 710,
+            "q": 2.8,
+            "gainDb": 5.8
+          },
+          {
+            "freqHz": 1920,
+            "q": 2.1,
+            "gainDb": 2.5
+          }
+        ],
+        "intakeFreqHz": 680,
+        "intakeGain": 0.74,
+        "mechanicalGain": 0.3,
+        "saturationDrive": 2.45,
+        "saturationBias": 0.08,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.25,
+        "overrunPopDefault": 0.52
+      }
+    },
+    {
+      "id": "rally-inline-5",
+      "name": "Rally Five-cylinder",
+      "shortName": "Rally I5 Turbo",
+      "code": "2.5L T-I5",
+      "category": "automotive",
+      "layout": "I5",
+      "cylinders": 5,
+      "displacementL": 2.5,
+      "cycleDeg": 720,
+      "aspiration": "TURBO",
+      "firingOrder": "1-2-4-5-3",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.46,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 144,
+          "bank": 0,
+          "runnerLengthM": 0.45,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 288,
+          "bank": 0,
+          "runnerLengthM": 0.44,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 432,
+          "bank": 0,
+          "runnerLengthM": 0.46,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 576,
+          "bank": 0,
+          "runnerLengthM": 0.45,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 900,
+      "redlineRpm": 7500,
+      "maxRpm": 7900,
+      "flywheelInertia": 0.17,
+      "torqueCurve": [
+        {
+          "rpm": 900,
+          "nm": 165
+        },
+        {
+          "rpm": 2000,
+          "nm": 225
+        },
+        {
+          "rpm": 3200,
+          "nm": 280
+        },
+        {
+          "rpm": 4400,
+          "nm": 310
+        },
+        {
+          "rpm": 5600,
+          "nm": 300
+        },
+        {
+          "rpm": 6800,
+          "nm": 268
+        },
+        {
+          "rpm": 7500,
+          "nm": 235
+        },
+        {
+          "rpm": 7900,
+          "nm": 185
+        }
+      ],
+      "peakHp": 455,
+      "peakTorqueNm": 540,
+      "vehicleMassKg": 1210,
+      "dragAreaM2": 0.72,
+      "finalDrive": 4.11,
+      "wheelRadiusM": 0.32,
+      "gearRatios": [
+        3.46,
+        2.12,
+        1.48,
+        1.12,
+        0.86,
+        0.71
+      ],
+      "reverseRatio": 3.2,
+      "accentColor": "#F59E0B",
+      "description": "Group B inspired turbocharged inline-5 with its unmistakable odd 144° firing warble, anti-lag crackles, and compressor chirp.",
+      "acousticNotes": "Five cylinders create a 2.5× half-order harmonic warble sounding like a miniature V10 paired with fierce rally overrun detonations.",
+      "defaultTurbo": {
+        "enabled": true,
+        "size": 0.6,
+        "targetBoostBar": 1.65,
+        "bovType": "flutter_surge"
+      },
+      "defaultExhaust": "straight_pipe",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "ignition_cut",
+      "operatingTempC": 94,
+      "maxOilPressureBar": 5.5,
+      "crankRpm": 235,
+      "starterDurationS": 0.78,
+      "acoustics": {
+        "attackMs": 0.3,
+        "decayMs": 6.2,
+        "tailMs": 15.5,
+        "brightness": 1.32,
+        "subWeight": 0.92,
+        "metallicEdge": 0.84,
+        "rasp": 1.05,
+        "idleCov": 0.07,
+        "camLope": 0.06,
+        "bankCrossMix": 0.9,
+        "pipeLengthM": 1.85,
+        "waveguideFeedback": 0.57,
+        "waveguideDamping": 0.35,
+        "formants": [
+          {
+            "freqHz": 295,
+            "q": 2.7,
+            "gainDb": 6.5
+          },
+          {
+            "freqHz": 890,
+            "q": 3,
+            "gainDb": 6.8
+          },
+          {
+            "freqHz": 2240,
+            "q": 2.3,
+            "gainDb": 4.2
+          }
+        ],
+        "intakeFreqHz": 820,
+        "intakeGain": 0.82,
+        "mechanicalGain": 0.4,
+        "saturationDrive": 2.95,
+        "saturationBias": 0.14,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.3,
+        "overrunPopDefault": 0.98
+      }
+    },
+    {
+      "id": "hot-hatch-inline-4",
+      "name": "Hot Hatch Inline-four",
+      "shortName": "Hot Hatch I4",
+      "code": "2.0L T-I4",
+      "category": "automotive",
+      "layout": "I4",
+      "cylinders": 4,
+      "displacementL": 2,
+      "cycleDeg": 720,
+      "aspiration": "TURBO",
+      "firingOrder": "1-3-4-2",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.4,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 180,
+          "bank": 0,
+          "runnerLengthM": 0.39,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.4,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 540,
+          "bank": 0,
+          "runnerLengthM": 0.39,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 820,
+      "redlineRpm": 7000,
+      "maxRpm": 7400,
+      "flywheelInertia": 0.15,
+      "torqueCurve": [
+        {
+          "rpm": 800,
+          "nm": 130
+        },
+        {
+          "rpm": 1800,
+          "nm": 185
+        },
+        {
+          "rpm": 2800,
+          "nm": 220
+        },
+        {
+          "rpm": 4000,
+          "nm": 238
+        },
+        {
+          "rpm": 5200,
+          "nm": 232
+        },
+        {
+          "rpm": 6400,
+          "nm": 205
+        },
+        {
+          "rpm": 7000,
+          "nm": 182
+        },
+        {
+          "rpm": 7400,
+          "nm": 145
+        }
+      ],
+      "peakHp": 315,
+      "peakTorqueNm": 410,
+      "vehicleMassKg": 1360,
+      "dragAreaM2": 0.68,
+      "finalDrive": 3.94,
+      "wheelRadiusM": 0.318,
+      "gearRatios": [
+        3.62,
+        2.18,
+        1.52,
+        1.15,
+        0.91,
+        0.74
+      ],
+      "reverseRatio": 3.3,
+      "accentColor": "#10B981",
+      "description": "Punchy 2.0-liter turbocharged four-cylinder hot hatch tuned for quick spool, snappy upshift farts, and lively overrun crackles.",
+      "acousticNotes": "Classic 2nd-order four-cylinder bark backed by rapid small-turbo spool and energetic exhaust crackle on lift-off.",
+      "defaultTurbo": {
+        "enabled": true,
+        "size": 0.4,
+        "targetBoostBar": 1.35,
+        "bovType": "atmospheric"
+      },
+      "defaultExhaust": "sport_catback",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 90,
+      "maxOilPressureBar": 4.5,
+      "crankRpm": 240,
+      "starterDurationS": 0.68,
+      "acoustics": {
+        "attackMs": 0.36,
+        "decayMs": 6.8,
+        "tailMs": 16,
+        "brightness": 1.18,
+        "subWeight": 0.85,
+        "metallicEdge": 0.62,
+        "rasp": 0.88,
+        "idleCov": 0.04,
+        "camLope": 0.03,
+        "bankCrossMix": 0.95,
+        "pipeLengthM": 1.92,
+        "waveguideFeedback": 0.5,
+        "waveguideDamping": 0.42,
+        "formants": [
+          {
+            "freqHz": 215,
+            "q": 2.3,
+            "gainDb": 5.8
+          },
+          {
+            "freqHz": 680,
+            "q": 2.2,
+            "gainDb": 4.8
+          },
+          {
+            "freqHz": 1850,
+            "q": 1.8,
+            "gainDb": 2.8
+          }
+        ],
+        "intakeFreqHz": 620,
+        "intakeGain": 0.66,
+        "mechanicalGain": 0.34,
+        "saturationDrive": 2.6,
+        "saturationBias": 0.12,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.22,
+        "overrunPopDefault": 0.78
+      }
+    },
+    {
+      "id": "boxer-four-turbo",
+      "name": "Boxer Four Turbo",
+      "shortName": "Boxer-4 UEL",
+      "code": "2.5L T-H4",
+      "category": "automotive",
+      "layout": "BOXER4",
+      "cylinders": 4,
+      "displacementL": 2.5,
+      "cycleDeg": 720,
+      "aspiration": "TURBO",
+      "firingOrder": "1-3-2-4",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 1.06,
+          "volumeScale": 1.04
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 180,
+          "bank": 0,
+          "runnerLengthM": 1.04,
+          "volumeScale": 1.02
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 360,
+          "bank": 1,
+          "runnerLengthM": 0.42,
+          "volumeScale": 0.98
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 540,
+          "bank": 1,
+          "runnerLengthM": 0.4,
+          "volumeScale": 0.96
+        }
+      ],
+      "idleRpm": 780,
+      "redlineRpm": 6800,
+      "maxRpm": 7200,
+      "flywheelInertia": 0.19,
+      "torqueCurve": [
+        {
+          "rpm": 780,
+          "nm": 145
+        },
+        {
+          "rpm": 1800,
+          "nm": 195
+        },
+        {
+          "rpm": 2800,
+          "nm": 235
+        },
+        {
+          "rpm": 3800,
+          "nm": 260
+        },
+        {
+          "rpm": 5000,
+          "nm": 245
+        },
+        {
+          "rpm": 6000,
+          "nm": 215
+        },
+        {
+          "rpm": 6800,
+          "nm": 185
+        },
+        {
+          "rpm": 7200,
+          "nm": 148
+        }
+      ],
+      "peakHp": 310,
+      "peakTorqueNm": 425,
+      "vehicleMassKg": 1495,
+      "dragAreaM2": 0.71,
+      "finalDrive": 3.9,
+      "wheelRadiusM": 0.328,
+      "gearRatios": [
+        3.63,
+        2.23,
+        1.52,
+        1.13,
+        0.89,
+        0.71
+      ],
+      "reverseRatio": 3.5,
+      "accentColor": "#3B82F6",
+      "description": "Flat-four turbocharged rally icon featuring unequal-length (UEL) headers that physically delay one bank into the famous boxer rumble.",
+      "acousticNotes": "Switch headers between Unequal-Length and Equal-Length in Sound Customization to instantly hear the ~1.4 ms bank delay disappear!",
+      "defaultTurbo": {
+        "enabled": true,
+        "size": 0.5,
+        "targetBoostBar": 1.25,
+        "bovType": "atmospheric"
+      },
+      "defaultExhaust": "sport_catback",
+      "defaultHeader": "unequal_length",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 91,
+      "maxOilPressureBar": 4.9,
+      "crankRpm": 225,
+      "starterDurationS": 0.8,
+      "acoustics": {
+        "attackMs": 0.44,
+        "decayMs": 8.2,
+        "tailMs": 21,
+        "brightness": 0.92,
+        "subWeight": 1.38,
+        "metallicEdge": 0.42,
+        "rasp": 0.68,
+        "idleCov": 0.08,
+        "camLope": 0.07,
+        "bankCrossMix": 0.82,
+        "pipeLengthM": 2.08,
+        "waveguideFeedback": 0.56,
+        "waveguideDamping": 0.42,
+        "formants": [
+          {
+            "freqHz": 148,
+            "q": 2.5,
+            "gainDb": 7.4
+          },
+          {
+            "freqHz": 410,
+            "q": 2,
+            "gainDb": 4.2
+          },
+          {
+            "freqHz": 1320,
+            "q": 1.6,
+            "gainDb": 1.2
+          }
+        ],
+        "intakeFreqHz": 540,
+        "intakeGain": 0.64,
+        "mechanicalGain": 0.36,
+        "saturationDrive": 2.55,
+        "saturationBias": 0.24,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.46,
+        "overrunPopDefault": 0.65
+      }
+    },
+    {
+      "id": "twin-rotor-rotary",
+      "name": "Twin-rotor Rotary",
+      "shortName": "13B Rotary",
+      "code": "1.3L 13B-TT",
+      "category": "automotive",
+      "layout": "ROTARY2",
+      "cylinders": 2,
+      "displacementL": 1.3,
+      "cycleDeg": 720,
+      "aspiration": "TWIN_TURBO",
+      "firingOrder": "R1-R2 (180° e-shaft)",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.48,
+          "volumeScale": 1.06
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 180,
+          "bank": 1,
+          "runnerLengthM": 0.5,
+          "volumeScale": 0.96
+        },
+        {
+          "cylinder": 1,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.48,
+          "volumeScale": 1.04
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 540,
+          "bank": 1,
+          "runnerLengthM": 0.5,
+          "volumeScale": 0.95
+        }
+      ],
+      "idleRpm": 1150,
+      "redlineRpm": 9200,
+      "maxRpm": 9600,
+      "flywheelInertia": 0.095,
+      "torqueCurve": [
+        {
+          "rpm": 1100,
+          "nm": 108
+        },
+        {
+          "rpm": 2400,
+          "nm": 152
+        },
+        {
+          "rpm": 4000,
+          "nm": 196
+        },
+        {
+          "rpm": 5500,
+          "nm": 222
+        },
+        {
+          "rpm": 6800,
+          "nm": 235
+        },
+        {
+          "rpm": 8000,
+          "nm": 228
+        },
+        {
+          "rpm": 9200,
+          "nm": 204
+        },
+        {
+          "rpm": 9600,
+          "nm": 162
+        }
+      ],
+      "peakHp": 345,
+      "peakTorqueNm": 325,
+      "vehicleMassKg": 1260,
+      "dragAreaM2": 0.56,
+      "finalDrive": 4.1,
+      "wheelRadiusM": 0.315,
+      "gearRatios": [
+        3.48,
+        2.02,
+        1.39,
+        1,
+        0.72
+      ],
+      "reverseRatio": 3.28,
+      "isRotary": true,
+      "accentColor": "#F43F5E",
+      "description": "Bridge-ported twin-rotor Wankel engine with razor-sharp peripheral exhaust ports, rhythmic idle \"brap\", and velvety 9,200 RPM top-end.",
+      "acousticNotes": "Notice the iconic \"brap-brap-brap\" idle overlap pulse, bright metallic upper-harmonic buzz, and instantaneous flame-throwing overrun pops.",
+      "defaultTurbo": {
+        "enabled": true,
+        "size": 0.48,
+        "targetBoostBar": 1,
+        "bovType": "atmospheric"
+      },
+      "defaultExhaust": "straight_pipe",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "ignition_cut",
+      "operatingTempC": 94,
+      "maxOilPressureBar": 5.8,
+      "crankRpm": 270,
+      "starterDurationS": 0.9,
+      "acoustics": {
+        "attackMs": 0.16,
+        "decayMs": 3.6,
+        "tailMs": 8.8,
+        "brightness": 1.72,
+        "subWeight": 0.62,
+        "metallicEdge": 1.18,
+        "rasp": 1.24,
+        "idleCov": 0.28,
+        "camLope": 0.46,
+        "bankCrossMix": 0.86,
+        "pipeLengthM": 1.62,
+        "waveguideFeedback": 0.62,
+        "waveguideDamping": 0.24,
+        "formants": [
+          {
+            "freqHz": 490,
+            "q": 3.6,
+            "gainDb": 6.5
+          },
+          {
+            "freqHz": 1480,
+            "q": 3.8,
+            "gainDb": 8.2
+          },
+          {
+            "freqHz": 3250,
+            "q": 2.8,
+            "gainDb": 5.5
+          }
+        ],
+        "intakeFreqHz": 1120,
+        "intakeGain": 0.7,
+        "mechanicalGain": 0.38,
+        "saturationDrive": 3.55,
+        "saturationBias": 0.09,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1.2,
+        "stereoWidth": 0.32,
+        "overrunPopDefault": 0.92
+      }
+    },
+    {
+      "id": "cruiser-v-twin",
+      "name": "Cruiser V-twin",
+      "shortName": "V-Twin 1800",
+      "code": "1.8L 45° V2",
+      "category": "motorcycle",
+      "layout": "VTWIN",
+      "cylinders": 2,
+      "displacementL": 1.8,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-2 (315° / 405°)",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.88,
+          "volumeScale": 1.06
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 315,
+          "bank": 1,
+          "runnerLengthM": 0.68,
+          "volumeScale": 0.96
+        }
+      ],
+      "idleRpm": 760,
+      "redlineRpm": 5500,
+      "maxRpm": 5900,
+      "flywheelInertia": 0.42,
+      "torqueCurve": [
+        {
+          "rpm": 750,
+          "nm": 105
+        },
+        {
+          "rpm": 1600,
+          "nm": 138
+        },
+        {
+          "rpm": 2800,
+          "nm": 158
+        },
+        {
+          "rpm": 3600,
+          "nm": 162
+        },
+        {
+          "rpm": 4500,
+          "nm": 145
+        },
+        {
+          "rpm": 5500,
+          "nm": 120
+        },
+        {
+          "rpm": 5900,
+          "nm": 94
+        }
+      ],
+      "peakHp": 93,
+      "peakTorqueNm": 162,
+      "vehicleMassKg": 380,
+      "dragAreaM2": 0.82,
+      "finalDrive": 2.95,
+      "wheelRadiusM": 0.32,
+      "gearRatios": [
+        3.21,
+        2.21,
+        1.57,
+        1.23,
+        1,
+        0.85
+      ],
+      "reverseRatio": 0,
+      "accentColor": "#D97706",
+      "description": "Air-cooled 45° single-crankpin cruiser V-twin with massive flywheel inertia and unmistakable asymmetric low-frequency thump.",
+      "acousticNotes": "Its 315° / 405° firing gap creates the legendary \"potato-potato-potato\" cadence with heavy pushrod mechanical clatter.",
+      "defaultExhaust": "straight_pipe",
+      "defaultHeader": "long_tube",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 112,
+      "maxOilPressureBar": 3.4,
+      "crankRpm": 185,
+      "starterDurationS": 1.05,
+      "acoustics": {
+        "attackMs": 0.72,
+        "decayMs": 14.5,
+        "tailMs": 36,
+        "brightness": 0.68,
+        "subWeight": 1.6,
+        "metallicEdge": 0.48,
+        "rasp": 0.64,
+        "idleCov": 0.16,
+        "camLope": 0.24,
+        "bankCrossMix": 0.1,
+        "pipeLengthM": 1.48,
+        "waveguideFeedback": 0.48,
+        "waveguideDamping": 0.5,
+        "formants": [
+          {
+            "freqHz": 88,
+            "q": 2.4,
+            "gainDb": 8.5
+          },
+          {
+            "freqHz": 265,
+            "q": 1.9,
+            "gainDb": 4.5
+          },
+          {
+            "freqHz": 940,
+            "q": 1.5,
+            "gainDb": 1
+          }
+        ],
+        "intakeFreqHz": 320,
+        "intakeGain": 0.56,
+        "mechanicalGain": 0.64,
+        "saturationDrive": 2.65,
+        "saturationBias": 0.28,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.42,
+        "overrunPopDefault": 0.72
+      }
+    },
+    {
+      "id": "superbike-inline-4",
+      "name": "Superbike Four-cylinder",
+      "shortName": "Superbike I4",
+      "code": "1.0L SBK-I4",
+      "category": "motorcycle",
+      "layout": "I4",
+      "cylinders": 4,
+      "displacementL": 1,
+      "cycleDeg": 720,
+      "aspiration": "NA",
+      "firingOrder": "1-2-4-3",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.26,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 180,
+          "bank": 0,
+          "runnerLengthM": 0.26,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.26,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 540,
+          "bank": 0,
+          "runnerLengthM": 0.26,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 1350,
+      "redlineRpm": 16500,
+      "maxRpm": 17100,
+      "flywheelInertia": 0.036,
+      "torqueCurve": [
+        {
+          "rpm": 1350,
+          "nm": 52
+        },
+        {
+          "rpm": 4000,
+          "nm": 76
+        },
+        {
+          "rpm": 7000,
+          "nm": 94
+        },
+        {
+          "rpm": 10000,
+          "nm": 108
+        },
+        {
+          "rpm": 12500,
+          "nm": 118
+        },
+        {
+          "rpm": 14500,
+          "nm": 114
+        },
+        {
+          "rpm": 16500,
+          "nm": 98
+        },
+        {
+          "rpm": 17100,
+          "nm": 75
+        }
+      ],
+      "peakHp": 214,
+      "peakTorqueNm": 118,
+      "vehicleMassKg": 265,
+      "dragAreaM2": 0.36,
+      "finalDrive": 4.58,
+      "wheelRadiusM": 0.312,
+      "gearRatios": [
+        2.58,
+        2,
+        1.66,
+        1.44,
+        1.29,
+        1.15
+      ],
+      "reverseRatio": 0,
+      "accentColor": "#22D3EE",
+      "description": "Featherweight liter-class inline-four superbike revving to 16,500 RPM with ram-air intake howl and a short titanium race stub.",
+      "acousticNotes": "Near-instant throttle snap, crisp high-RPM airbox scream, and tight 2nd-order buzz climbing past 16,000 RPM.",
+      "defaultExhaust": "titanium_race",
+      "defaultHeader": "equal_length",
+      "defaultIntake": "velocity_stacks",
+      "defaultRevLimiterType": "race_bounce",
+      "operatingTempC": 94,
+      "maxOilPressureBar": 5.5,
+      "crankRpm": 380,
+      "starterDurationS": 0.45,
+      "acoustics": {
+        "attackMs": 0.16,
+        "decayMs": 2.8,
+        "tailMs": 7.4,
+        "brightness": 1.88,
+        "subWeight": 0.34,
+        "metallicEdge": 1.08,
+        "rasp": 0.96,
+        "idleCov": 0.04,
+        "camLope": 0.02,
+        "bankCrossMix": 0.96,
+        "pipeLengthM": 0.88,
+        "waveguideFeedback": 0.58,
+        "waveguideDamping": 0.24,
+        "formants": [
+          {
+            "freqHz": 620,
+            "q": 3.1,
+            "gainDb": 6.5
+          },
+          {
+            "freqHz": 1680,
+            "q": 3.4,
+            "gainDb": 7.8
+          },
+          {
+            "freqHz": 3420,
+            "q": 2.5,
+            "gainDb": 5
+          }
+        ],
+        "intakeFreqHz": 1420,
+        "intakeGain": 0.9,
+        "mechanicalGain": 0.5,
+        "saturationDrive": 3.1,
+        "saturationBias": 0.05,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.2,
+        "overrunPopDefault": 0.38
+      }
+    },
+    {
+      "id": "two-stroke-dirt-bike",
+      "name": "Two-stroke Dirt Bike",
+      "shortName": "250cc 2-Stroke",
+      "code": "249cc 2T-1",
+      "category": "motorcycle",
+      "layout": "SINGLE_2T",
+      "cylinders": 1,
+      "displacementL": 0.25,
+      "cycleDeg": 360,
+      "aspiration": "NA",
+      "firingOrder": "1 (360° every rev)",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.62,
+          "volumeScale": 1.1
+        }
+      ],
+      "idleRpm": 1650,
+      "redlineRpm": 11200,
+      "maxRpm": 11800,
+      "flywheelInertia": 0.028,
+      "torqueCurve": [
+        {
+          "rpm": 1600,
+          "nm": 14
+        },
+        {
+          "rpm": 3500,
+          "nm": 22
+        },
+        {
+          "rpm": 5800,
+          "nm": 32
+        },
+        {
+          "rpm": 7600,
+          "nm": 43
+        },
+        {
+          "rpm": 8800,
+          "nm": 46
+        },
+        {
+          "rpm": 10000,
+          "nm": 40
+        },
+        {
+          "rpm": 11200,
+          "nm": 30
+        },
+        {
+          "rpm": 11800,
+          "nm": 18
+        }
+      ],
+      "peakHp": 52,
+      "peakTorqueNm": 46,
+      "vehicleMassKg": 175,
+      "dragAreaM2": 0.52,
+      "finalDrive": 3.85,
+      "wheelRadiusM": 0.33,
+      "gearRatios": [
+        2.25,
+        1.75,
+        1.4,
+        1.17,
+        1
+      ],
+      "reverseRatio": 0,
+      "accentColor": "#84CC16",
+      "description": "High-strung 250cc single-cylinder motocross two-stroke with a thin-wall tuned steel expansion chamber.",
+      "acousticNotes": "Fires every revolution (1× RPM fundamental): unmistakable irregular metallic \"ring-ding-ding\" idle turning into a singing \"braaap!\" in the powerband.",
+      "defaultExhaust": "expansion_chamber",
+      "defaultHeader": "individual_stubs",
+      "defaultIntake": "cold_air_cone",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 86,
+      "maxOilPressureBar": 1.2,
+      "crankRpm": 420,
+      "starterDurationS": 0.42,
+      "acoustics": {
+        "attackMs": 0.14,
+        "decayMs": 3.2,
+        "tailMs": 9.5,
+        "brightness": 1.78,
+        "subWeight": 0.42,
+        "metallicEdge": 1.45,
+        "rasp": 1.38,
+        "idleCov": 0.38,
+        "camLope": 0.32,
+        "bankCrossMix": 0,
+        "pipeLengthM": 0.78,
+        "waveguideFeedback": 0.79,
+        "waveguideDamping": 0.18,
+        "formants": [
+          {
+            "freqHz": 510,
+            "q": 4.5,
+            "gainDb": 7.5
+          },
+          {
+            "freqHz": 1420,
+            "q": 5.2,
+            "gainDb": 8.8
+          },
+          {
+            "freqHz": 3180,
+            "q": 3.8,
+            "gainDb": 5.2
+          }
+        ],
+        "intakeFreqHz": 960,
+        "intakeGain": 0.52,
+        "mechanicalGain": 0.58,
+        "saturationDrive": 3.4,
+        "saturationBias": 0.2,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 3.2,
+        "stereoWidth": 0.16,
+        "overrunPopDefault": 0.22
+      }
+    },
+    {
+      "id": "semi-truck-diesel",
+      "name": "Semi-truck Diesel",
+      "shortName": "14.8L Diesel",
+      "code": "14.8L VGT-I6",
+      "category": "heavy",
+      "layout": "DIESEL_I6",
+      "cylinders": 6,
+      "displacementL": 14.8,
+      "cycleDeg": 720,
+      "aspiration": "TURBO",
+      "firingOrder": "1-5-3-6-2-4",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.68,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 120,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 240,
+          "bank": 0,
+          "runnerLengthM": 0.67,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.68,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 480,
+          "bank": 0,
+          "runnerLengthM": 0.67,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 600,
+          "bank": 0,
+          "runnerLengthM": 0.66,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 600,
+      "redlineRpm": 2100,
+      "maxRpm": 2300,
+      "flywheelInertia": 1.65,
+      "torqueCurve": [
+        {
+          "rpm": 600,
+          "nm": 1180
+        },
+        {
+          "rpm": 950,
+          "nm": 1620
+        },
+        {
+          "rpm": 1250,
+          "nm": 1780
+        },
+        {
+          "rpm": 1550,
+          "nm": 1680
+        },
+        {
+          "rpm": 1850,
+          "nm": 1420
+        },
+        {
+          "rpm": 2100,
+          "nm": 1150
+        },
+        {
+          "rpm": 2300,
+          "nm": 820
+        }
+      ],
+      "peakHp": 560,
+      "peakTorqueNm": 2510,
+      "vehicleMassKg": 14500,
+      "dragAreaM2": 6.2,
+      "finalDrive": 3.36,
+      "wheelRadiusM": 0.51,
+      "gearRatios": [
+        12.8,
+        9.25,
+        6.76,
+        4.9,
+        3.58,
+        2.61,
+        1.89,
+        1.38,
+        1,
+        0.73
+      ],
+      "reverseRatio": 11.4,
+      "isDiesel": true,
+      "accentColor": "#94A3B8",
+      "description": "Heavy-duty 14.8-liter inline-six turbo-diesel featuring massive rotating inertia, compression-ignition knock, and an exhaust Jake brake.",
+      "acousticNotes": "Distinctive metallic TDC diesel clatter at idle, booming low-frequency stack exhaust, whistling VGT turbo, and staccato Jake-brake hammering when coasting off-throttle!",
+      "defaultTurbo": {
+        "enabled": true,
+        "size": 0.85,
+        "targetBoostBar": 2.2,
+        "bovType": "recirc"
+      },
+      "defaultExhaust": "diesel_stack",
+      "defaultHeader": "cast_manifold",
+      "defaultIntake": "stock_airbox",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 88,
+      "maxOilPressureBar": 4.6,
+      "crankRpm": 145,
+      "starterDurationS": 1.45,
+      "acoustics": {
+        "attackMs": 0.25,
+        "decayMs": 13.5,
+        "tailMs": 34,
+        "brightness": 0.72,
+        "subWeight": 1.65,
+        "metallicEdge": 0.82,
+        "rasp": 0.52,
+        "idleCov": 0.06,
+        "camLope": 0.04,
+        "bankCrossMix": 0.95,
+        "pipeLengthM": 3.1,
+        "waveguideFeedback": 0.45,
+        "waveguideDamping": 0.58,
+        "formants": [
+          {
+            "freqHz": 78,
+            "q": 2.2,
+            "gainDb": 8.8
+          },
+          {
+            "freqHz": 240,
+            "q": 1.8,
+            "gainDb": 4
+          },
+          {
+            "freqHz": 1850,
+            "q": 2.4,
+            "gainDb": 2.8
+          }
+        ],
+        "intakeFreqHz": 420,
+        "intakeGain": 0.58,
+        "mechanicalGain": 0.88,
+        "saturationDrive": 2.4,
+        "saturationBias": 0.26,
+        "dieselKnock": 1.38,
+        "propBlades": 0,
+        "coolingFanGain": 0.42,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.18,
+        "overrunPopDefault": 0.05
+      }
+    },
+    {
+      "id": "radial-aircraft-engine",
+      "name": "Radial Aircraft Engine",
+      "shortName": "9-Cyl Radial",
+      "code": "28L R-1820",
+      "category": "aircraft",
+      "layout": "RADIAL9",
+      "cylinders": 9,
+      "displacementL": 28,
+      "cycleDeg": 720,
+      "aspiration": "SUPERCHARGED",
+      "firingOrder": "1-3-5-7-9-2-4-6-8",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.52,
+          "volumeScale": 1.06
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 80,
+          "bank": 0,
+          "runnerLengthM": 0.5,
+          "volumeScale": 0.94
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 160,
+          "bank": 1,
+          "runnerLengthM": 0.55,
+          "volumeScale": 1.04
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 240,
+          "bank": 1,
+          "runnerLengthM": 0.48,
+          "volumeScale": 0.92
+        },
+        {
+          "cylinder": 9,
+          "angleDeg": 320,
+          "bank": 0,
+          "runnerLengthM": 0.54,
+          "volumeScale": 1.08
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 400,
+          "bank": 0,
+          "runnerLengthM": 0.49,
+          "volumeScale": 0.96
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 480,
+          "bank": 1,
+          "runnerLengthM": 0.53,
+          "volumeScale": 1.02
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 560,
+          "bank": 1,
+          "runnerLengthM": 0.51,
+          "volumeScale": 0.95
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 640,
+          "bank": 0,
+          "runnerLengthM": 0.56,
+          "volumeScale": 1.05
+        }
+      ],
+      "idleRpm": 560,
+      "redlineRpm": 2400,
+      "maxRpm": 2600,
+      "flywheelInertia": 2.35,
+      "torqueCurve": [
+        {
+          "rpm": 550,
+          "nm": 2850
+        },
+        {
+          "rpm": 1000,
+          "nm": 3900
+        },
+        {
+          "rpm": 1500,
+          "nm": 4650
+        },
+        {
+          "rpm": 1950,
+          "nm": 4920
+        },
+        {
+          "rpm": 2250,
+          "nm": 4720
+        },
+        {
+          "rpm": 2400,
+          "nm": 4480
+        },
+        {
+          "rpm": 2600,
+          "nm": 3800
+        }
+      ],
+      "peakHp": 1425,
+      "peakTorqueNm": 5400,
+      "vehicleMassKg": 4200,
+      "dragAreaM2": 1.85,
+      "finalDrive": 1.5,
+      "wheelRadiusM": 1,
+      "gearRatios": [
+        1
+      ],
+      "reverseRatio": 0,
+      "isAircraft": true,
+      "accentColor": "#A1A1AA",
+      "description": "Air-cooled 9-cylinder single-row radial piston aircraft engine turning a massive 3-blade variable-pitch propeller.",
+      "acousticNotes": "Rich loping multi-cylinder firing variance, colossal sub-bass collector rumble, and rhythmic 3-blade propeller wash sweeping across RPM.",
+      "defaultSupercharger": {
+        "enabled": true,
+        "type": "centrifugal",
+        "pulleyRatio": 5.5,
+        "whineLevel": 0.28
+      },
+      "defaultExhaust": "open_stubs",
+      "defaultHeader": "individual_stubs",
+      "defaultIntake": "velocity_stacks",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 118,
+      "maxOilPressureBar": 6.2,
+      "crankRpm": 110,
+      "starterDurationS": 1.85,
+      "acoustics": {
+        "attackMs": 0.85,
+        "decayMs": 16.5,
+        "tailMs": 42,
+        "brightness": 0.62,
+        "subWeight": 1.72,
+        "metallicEdge": 0.44,
+        "rasp": 0.78,
+        "idleCov": 0.28,
+        "camLope": 0.3,
+        "bankCrossMix": 0.32,
+        "pipeLengthM": 1.25,
+        "waveguideFeedback": 0.42,
+        "waveguideDamping": 0.56,
+        "formants": [
+          {
+            "freqHz": 68,
+            "q": 2,
+            "gainDb": 9.2
+          },
+          {
+            "freqHz": 195,
+            "q": 1.8,
+            "gainDb": 5.2
+          },
+          {
+            "freqHz": 720,
+            "q": 1.4,
+            "gainDb": 1.5
+          }
+        ],
+        "intakeFreqHz": 280,
+        "intakeGain": 0.48,
+        "mechanicalGain": 0.68,
+        "saturationDrive": 2.5,
+        "saturationBias": 0.24,
+        "dieselKnock": 0,
+        "propBlades": 3,
+        "coolingFanGain": 0.35,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.62,
+        "overrunPopDefault": 0.42
+      }
+    },
+    {
+      "id": "fighter-aircraft-v12",
+      "name": "Fighter Aircraft V12",
+      "shortName": "Aero V12 27L",
+      "code": "27L V12-SC",
+      "category": "aircraft",
+      "layout": "V12",
+      "cylinders": 12,
+      "displacementL": 27,
+      "cycleDeg": 720,
+      "aspiration": "SUPERCHARGED",
+      "firingOrder": "1A-6B-4A-3B-2A-5B-6A-1B-3A-4B-5A-2B",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.34,
+          "volumeScale": 1.03
+        },
+        {
+          "cylinder": 12,
+          "angleDeg": 60,
+          "bank": 1,
+          "runnerLengthM": 0.33,
+          "volumeScale": 0.99
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 120,
+          "bank": 0,
+          "runnerLengthM": 0.34,
+          "volumeScale": 1.02
+        },
+        {
+          "cylinder": 9,
+          "angleDeg": 180,
+          "bank": 1,
+          "runnerLengthM": 0.35,
+          "volumeScale": 0.97
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 240,
+          "bank": 0,
+          "runnerLengthM": 0.33,
+          "volumeScale": 1.04
+        },
+        {
+          "cylinder": 11,
+          "angleDeg": 300,
+          "bank": 1,
+          "runnerLengthM": 0.34,
+          "volumeScale": 0.98
+        },
+        {
+          "cylinder": 6,
+          "angleDeg": 360,
+          "bank": 0,
+          "runnerLengthM": 0.35,
+          "volumeScale": 1.01
+        },
+        {
+          "cylinder": 7,
+          "angleDeg": 420,
+          "bank": 1,
+          "runnerLengthM": 0.33,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 480,
+          "bank": 0,
+          "runnerLengthM": 0.34,
+          "volumeScale": 1.03
+        },
+        {
+          "cylinder": 10,
+          "angleDeg": 540,
+          "bank": 1,
+          "runnerLengthM": 0.34,
+          "volumeScale": 0.97
+        },
+        {
+          "cylinder": 5,
+          "angleDeg": 600,
+          "bank": 0,
+          "runnerLengthM": 0.33,
+          "volumeScale": 1.02
+        },
+        {
+          "cylinder": 8,
+          "angleDeg": 660,
+          "bank": 1,
+          "runnerLengthM": 0.35,
+          "volumeScale": 0.99
+        }
+      ],
+      "idleRpm": 620,
+      "redlineRpm": 3000,
+      "maxRpm": 3200,
+      "flywheelInertia": 2.05,
+      "torqueCurve": [
+        {
+          "rpm": 600,
+          "nm": 2600
+        },
+        {
+          "rpm": 1200,
+          "nm": 3500
+        },
+        {
+          "rpm": 1800,
+          "nm": 4100
+        },
+        {
+          "rpm": 2400,
+          "nm": 4450
+        },
+        {
+          "rpm": 2800,
+          "nm": 4320
+        },
+        {
+          "rpm": 3000,
+          "nm": 4180
+        },
+        {
+          "rpm": 3200,
+          "nm": 3500
+        }
+      ],
+      "peakHp": 1720,
+      "peakTorqueNm": 5150,
+      "vehicleMassKg": 4350,
+      "dragAreaM2": 1.15,
+      "finalDrive": 2.1,
+      "wheelRadiusM": 1,
+      "gearRatios": [
+        1
+      ],
+      "reverseRatio": 0,
+      "isAircraft": true,
+      "accentColor": "#14B8A6",
+      "description": "Liquid-cooled 27-liter supercharged V12 fighter aircraft engine discharging through 12 individual short ejector exhaust stubs.",
+      "acousticNotes": "Unmuffled open-stub baritone roar merging 12 booming pulses with centrifugal supercharger whistle and 4-blade propeller chop.",
+      "defaultSupercharger": {
+        "enabled": true,
+        "type": "centrifugal",
+        "pulleyRatio": 6.2,
+        "whineLevel": 0.44
+      },
+      "defaultExhaust": "open_stubs",
+      "defaultHeader": "individual_stubs",
+      "defaultIntake": "compressor_plenum",
+      "defaultRevLimiterType": "fuel_cut",
+      "operatingTempC": 96,
+      "maxOilPressureBar": 6.5,
+      "crankRpm": 135,
+      "starterDurationS": 1.65,
+      "acoustics": {
+        "attackMs": 0.52,
+        "decayMs": 11.2,
+        "tailMs": 28,
+        "brightness": 0.88,
+        "subWeight": 1.62,
+        "metallicEdge": 0.6,
+        "rasp": 0.86,
+        "idleCov": 0.14,
+        "camLope": 0.12,
+        "bankCrossMix": 0.12,
+        "pipeLengthM": 0.48,
+        "waveguideFeedback": 0.36,
+        "waveguideDamping": 0.48,
+        "formants": [
+          {
+            "freqHz": 95,
+            "q": 2,
+            "gainDb": 8.8
+          },
+          {
+            "freqHz": 295,
+            "q": 2.2,
+            "gainDb": 6.2
+          },
+          {
+            "freqHz": 1120,
+            "q": 1.9,
+            "gainDb": 2.4
+          }
+        ],
+        "intakeFreqHz": 520,
+        "intakeGain": 0.54,
+        "mechanicalGain": 0.6,
+        "saturationDrive": 2.8,
+        "saturationBias": 0.22,
+        "dieselKnock": 0,
+        "propBlades": 4,
+        "coolingFanGain": 0.15,
+        "expansionChamberQ": 1,
+        "stereoWidth": 0.78,
+        "overrunPopDefault": 0.48
+      }
+    },
+    {
+      "id": "two-stroke-500-triple",
+      "name": "Two-stroke 500 Triple",
+      "shortName": "500cc 2T Triple",
+      "code": "498cc 2T-I3",
+      "category": "experimental",
+      "layout": "TRIPLE_2T",
+      "cylinders": 3,
+      "displacementL": 0.5,
+      "cycleDeg": 360,
+      "aspiration": "NA",
+      "firingOrder": "1-2-3 (120° every rev)",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.58,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 120,
+          "bank": 0,
+          "runnerLengthM": 0.59,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 240,
+          "bank": 1,
+          "runnerLengthM": 0.57,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 1950,
+      "redlineRpm": 13200,
+      "maxRpm": 13800,
+      "flywheelInertia": 0.032,
+      "torqueCurve": [
+        {
+          "rpm": 2000,
+          "nm": 28
+        },
+        {
+          "rpm": 4500,
+          "nm": 44
+        },
+        {
+          "rpm": 7000,
+          "nm": 62
+        },
+        {
+          "rpm": 9500,
+          "nm": 84
+        },
+        {
+          "rpm": 11200,
+          "nm": 94
+        },
+        {
+          "rpm": 12400,
+          "nm": 90
+        },
+        {
+          "rpm": 13200,
+          "nm": 76
+        },
+        {
+          "rpm": 13800,
+          "nm": 52
+        }
+      ],
+      "peakHp": 148,
+      "peakTorqueNm": 94,
+      "vehicleMassKg": 210,
+      "dragAreaM2": 0.38,
+      "finalDrive": 4.35,
+      "wheelRadiusM": 0.315,
+      "gearRatios": [
+        2.42,
+        1.85,
+        1.5,
+        1.25,
+        1.07,
+        0.94
+      ],
+      "reverseRatio": 0,
+      "accentColor": "#A3E635",
+      "description": "Classic Grand Prix two-stroke triple with three tuned expansion chambers firing every 120° of crank rotation.",
+      "acousticNotes": "Rapid triple two-stroke \"ring-a-ding\" syncopation exploding into a chainsaw-sharp, resonant GP harmonic wail above 8,000 RPM.",
+      "defaultExhaust": "expansion_chamber",
+      "defaultHeader": "individual_stubs",
+      "defaultIntake": "velocity_stacks",
+      "defaultRevLimiterType": "ignition_cut",
+      "operatingTempC": 88,
+      "maxOilPressureBar": 1.4,
+      "crankRpm": 460,
+      "starterDurationS": 0.44,
+      "acoustics": {
+        "attackMs": 0.13,
+        "decayMs": 2.5,
+        "tailMs": 7.5,
+        "brightness": 1.94,
+        "subWeight": 0.38,
+        "metallicEdge": 1.42,
+        "rasp": 1.32,
+        "idleCov": 0.24,
+        "camLope": 0.16,
+        "bankCrossMix": 0.14,
+        "pipeLengthM": 0.72,
+        "waveguideFeedback": 0.8,
+        "waveguideDamping": 0.18,
+        "formants": [
+          {
+            "freqHz": 690,
+            "q": 4.8,
+            "gainDb": 7.2
+          },
+          {
+            "freqHz": 1840,
+            "q": 5,
+            "gainDb": 8.6
+          },
+          {
+            "freqHz": 3560,
+            "q": 3.4,
+            "gainDb": 5.8
+          }
+        ],
+        "intakeFreqHz": 1240,
+        "intakeGain": 0.68,
+        "mechanicalGain": 0.54,
+        "saturationDrive": 3.3,
+        "saturationBias": 0.16,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 3.4,
+        "stereoWidth": 0.42,
+        "overrunPopDefault": 0.34
+      }
+    },
+    {
+      "id": "experimental-quad-rotor-26b",
+      "name": "Experimental Quad-Rotor",
+      "shortName": "26B Quad-Rotor",
+      "code": "2.6L 26B-4R",
+      "category": "experimental",
+      "layout": "ROTARY4",
+      "cylinders": 4,
+      "displacementL": 2.6,
+      "cycleDeg": 360,
+      "aspiration": "NA",
+      "firingOrder": "R1-R3-R2-R4 (90°)",
+      "firingEvents": [
+        {
+          "cylinder": 1,
+          "angleDeg": 0,
+          "bank": 0,
+          "runnerLengthM": 0.42,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 3,
+          "angleDeg": 90,
+          "bank": 1,
+          "runnerLengthM": 0.42,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 2,
+          "angleDeg": 180,
+          "bank": 0,
+          "runnerLengthM": 0.42,
+          "volumeScale": 1
+        },
+        {
+          "cylinder": 4,
+          "angleDeg": 270,
+          "bank": 1,
+          "runnerLengthM": 0.42,
+          "volumeScale": 1
+        }
+      ],
+      "idleRpm": 2100,
+      "redlineRpm": 10500,
+      "maxRpm": 11000,
+      "flywheelInertia": 0.072,
+      "torqueCurve": [
+        {
+          "rpm": 2000,
+          "nm": 290
+        },
+        {
+          "rpm": 4000,
+          "nm": 390
+        },
+        {
+          "rpm": 6000,
+          "nm": 495
+        },
+        {
+          "rpm": 7500,
+          "nm": 585
+        },
+        {
+          "rpm": 8500,
+          "nm": 608
+        },
+        {
+          "rpm": 9500,
+          "nm": 565
+        },
+        {
+          "rpm": 10500,
+          "nm": 490
+        },
+        {
+          "rpm": 11000,
+          "nm": 410
+        }
+      ],
+      "peakHp": 710,
+      "peakTorqueNm": 608,
+      "vehicleMassKg": 830,
+      "dragAreaM2": 0.72,
+      "finalDrive": 4.18,
+      "wheelRadiusM": 0.335,
+      "gearRatios": [
+        2.72,
+        1.98,
+        1.54,
+        1.24,
+        1.02
+      ],
+      "reverseRatio": 2.9,
+      "isRotary": true,
+      "accentColor": "#FB7185",
+      "description": "Prototype endurance four-rotor Wankel engine with sliding telescopic intake trumpets and open megaphone exhaust.",
+      "acousticNotes": "Four evenly spaced 90° rotary pulses per rev create an angelic, ultra-intense metallic soprano scream unlike any piston engine.",
+      "defaultExhaust": "titanium_race",
+      "defaultHeader": "inconel_f1",
+      "defaultIntake": "velocity_stacks",
+      "defaultRevLimiterType": "race_bounce",
+      "operatingTempC": 98,
+      "maxOilPressureBar": 6.4,
+      "crankRpm": 450,
+      "starterDurationS": 0.65,
+      "acoustics": {
+        "attackMs": 0.14,
+        "decayMs": 2.4,
+        "tailMs": 6.8,
+        "brightness": 1.98,
+        "subWeight": 0.5,
+        "metallicEdge": 1.32,
+        "rasp": 1.18,
+        "idleCov": 0.16,
+        "camLope": 0.28,
+        "bankCrossMix": 0.8,
+        "pipeLengthM": 1.35,
+        "waveguideFeedback": 0.66,
+        "waveguideDamping": 0.2,
+        "formants": [
+          {
+            "freqHz": 680,
+            "q": 4.2,
+            "gainDb": 7.4
+          },
+          {
+            "freqHz": 1760,
+            "q": 4.4,
+            "gainDb": 8.6
+          },
+          {
+            "freqHz": 3680,
+            "q": 3.1,
+            "gainDb": 6
+          }
+        ],
+        "intakeFreqHz": 1480,
+        "intakeGain": 0.86,
+        "mechanicalGain": 0.44,
+        "saturationDrive": 3.6,
+        "saturationBias": 0.06,
+        "dieselKnock": 0,
+        "propBlades": 0,
+        "coolingFanGain": 0,
+        "expansionChamberQ": 1.35,
+        "stereoWidth": 0.34,
+        "overrunPopDefault": 0.72
+      }
+    }
+  ]
+}

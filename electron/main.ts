@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, ipcMain, protocol, shell } from 'electron';
+import { readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { RELEASE_CONFIG, getReleasesPageUrl } from '../src/shared/releaseConfig';
 import { validateGitHubPageUrl } from '../src/shared/updateSecurity';
 import { UpdateManager } from './updater/UpdateManager';
@@ -46,6 +47,19 @@ protocol.registerSchemesAsPrivileged([
 let mainWindow: BrowserWindow | null = null;
 let updateManager: UpdateManager | null = null;
 
+function resolveAppVersion(): string {
+  try {
+    const pkgRaw = readFileSync(join(app.getAppPath(), 'package.json'), 'utf8');
+    const pkg = JSON.parse(pkgRaw) as { version?: string };
+    if (typeof pkg.version === 'string' && pkg.version.trim()) {
+      return pkg.version.trim();
+    }
+  } catch {
+    // Fall through to Electron binary metadata
+  }
+  return app.getVersion() || __APP_VERSION__;
+}
+
 function getDistDir(): string {
   return resolve(app.getAppPath(), 'dist');
 }
@@ -55,6 +69,20 @@ function getHelperScriptPath(): string {
     return join(process.resourcesPath, 'updater', 'apply-update.ps1');
   }
   return resolve(app.getAppPath(), 'electron', 'updater', 'apply-update.ps1');
+}
+
+function getInstallDir(): string {
+  if (app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE) {
+    return dirname(app.getPath('exe'));
+  }
+  return app.getAppPath();
+}
+
+function getAppManifestPath(): string {
+  if (app.isPackaged) {
+    return join(process.resourcesPath, 'app-manifest.json');
+  }
+  return join(app.getAppPath(), 'resources', 'app-manifest.json');
 }
 
 function registerAppProtocol(): void {
@@ -91,6 +119,7 @@ function registerAppProtocol(): void {
         status: 200,
         headers: {
           'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
+          'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
         },
       });
@@ -101,6 +130,7 @@ function registerAppProtocol(): void {
 }
 
 function buildApplicationMenu(): void {
+  const appVersion = resolveAppVersion();
   const template: Electron.MenuItemConstructorOptions[] = [
     {
       label: 'File',
@@ -137,7 +167,7 @@ function buildApplicationMenu(): void {
           },
         },
         {
-          label: `About ${RELEASE_CONFIG.appName} (v${app.getVersion()})`,
+          label: `About ${RELEASE_CONFIG.appName} (v${appVersion})`,
           click: () => {
             void shell.openExternal(
               `https://github.com/${RELEASE_CONFIG.githubOwner}/${RELEASE_CONFIG.githubRepo}`
@@ -161,7 +191,7 @@ function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 700,
     backgroundColor: '#0D0F12',
-    title: `${RELEASE_CONFIG.appName} — v${app.getVersion()}`,
+    title: `${RELEASE_CONFIG.appName} — v${resolveAppVersion()}`,
     icon: iconPath,
     show: false,
     webPreferences: {
@@ -198,7 +228,7 @@ function createMainWindow(): BrowserWindow {
 
 function registerIpcHandlers(manager: UpdateManager): void {
   ipcMain.handle('app:get-info', () => ({
-    version: app.getVersion(),
+    version: resolveAppVersion(),
     isDesktop: true,
     isPortable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
     platform: process.platform,
@@ -212,6 +242,7 @@ function registerIpcHandlers(manager: UpdateManager): void {
   ipcMain.handle('updater:pause', () => manager.pauseDownload());
   ipcMain.handle('updater:resume', () => manager.resumeDownload());
   ipcMain.handle('updater:cancel', () => manager.cancelDownload());
+  ipcMain.handle('updater:switch-full-installer', () => manager.switchToFullInstaller());
   ipcMain.handle('updater:install', () => manager.installUpdate());
   ipcMain.handle('updater:postpone', (_e, version: string) => manager.postponeUpdate(version));
   ipcMain.handle('updater:set-auto-check', (_e, enabled: boolean) => manager.setAutoCheck(enabled));
@@ -239,11 +270,13 @@ if (!gotSingleInstanceLock) {
     buildApplicationMenu();
 
     updateManager = new UpdateManager({
-      currentVersion: app.getVersion() || __APP_VERSION__,
+      currentVersion: resolveAppVersion(),
       userDataPath: app.getPath('userData'),
       currentExePath: app.getPath('exe'),
       portableExecutablePath: process.env.PORTABLE_EXECUTABLE_FILE ?? null,
       helperScriptPath: getHelperScriptPath(),
+      installDir: getInstallDir(),
+      appManifestPath: getAppManifestPath(),
       onBeforeQuitForInstall: () => {
         app.quit();
       },

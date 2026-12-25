@@ -9,6 +9,7 @@ const bridge: DesktopUpdaterBridge = {
   pauseDownload: () => ipcRenderer.invoke('updater:pause'),
   resumeDownload: () => ipcRenderer.invoke('updater:resume'),
   cancelDownload: () => ipcRenderer.invoke('updater:cancel'),
+  switchToFullInstaller: () => ipcRenderer.invoke('updater:switch-full-installer'),
   installUpdate: () => ipcRenderer.invoke('updater:install'),
   postponeUpdate: (version) => ipcRenderer.invoke('updater:postpone', version),
   setAutoCheck: (enabled) => ipcRenderer.invoke('updater:set-auto-check', enabled),

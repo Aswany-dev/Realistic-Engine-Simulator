@@ -36,4 +36,9 @@ await Promise.all([
     entryPoints: [resolve(root, 'electron/preload.ts')],
     outfile: resolve(outdir, 'preload.cjs'),
   }),
+  esbuild.build({
+    ...sharedOptions,
+    entryPoints: [resolve(root, 'electron/updater/deltaCli.ts')],
+    outfile: resolve(outdir, 'delta-cli.cjs'),
+  }),
 ]);

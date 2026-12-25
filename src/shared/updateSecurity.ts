@@ -55,6 +55,30 @@ export function validateGitHubPageUrl(urlString: string, config: ReleaseConfig =
 }
 
 /**
+ * Validates and normalizes a relative install file path inside the app directory.
+ * Rejects absolute paths, drive letters, UNC paths, traversal (`..`), null bytes,
+ * and control characters to prevent arbitrary file writes during delta patching.
+ */
+export function validateRelativeInstallPath(relPath: string): string | null {
+  if (typeof relPath !== 'string' || relPath.length === 0) return null;
+  if (relPath.includes('\0') || /[\x01-\x1f]/.test(relPath)) return null;
+  if (relPath.startsWith('\\\\') || relPath.startsWith('//')) return null;
+  if (/^[a-zA-Z]:/.test(relPath)) return null;
+
+  const normalized = relPath.replace(/\\/g, '/').trim();
+  if (!normalized || normalized.startsWith('/') || normalized.endsWith('/')) return null;
+
+  const parts = normalized.split('/');
+  const cleanParts: string[] = [];
+  for (const part of parts) {
+    if (!part || part === '.' || part === '..') return null;
+    if (part.includes(':')) return null;
+    cleanParts.push(part);
+  }
+  return cleanParts.join('/');
+}
+
+/**
  * Parses a standard SHA256SUMS.txt file supporting both double-space text mode
  * (`<hex>  file.exe`) and asterisk binary mode (`<hex> *file.exe`).
  */
@@ -93,6 +117,7 @@ function normalizeAsset(raw: unknown): ReleaseAssetInfo | null {
 /**
  * Validates and extracts official Windows release assets from a GitHub Releases API payload.
  * Rejects drafts, prereleases, non-SemVer tags, untrusted URLs, version mismatches, or missing SHA256SUMS.txt.
+ * Optionally extracts modular differential update manifest, app-layer archive, and .respatch deltas.
  */
 export function selectWindowsReleaseAssets(
   payload: GitHubReleaseApiPayload,
@@ -118,6 +143,9 @@ export function selectWindowsReleaseAssets(
   let setupAsset: ReleaseAssetInfo | null = null;
   let portableAsset: ReleaseAssetInfo | null = null;
   let checksumAsset: ReleaseAssetInfo | null = null;
+  let manifestAsset: ReleaseAssetInfo | null = null;
+  let appLayerAsset: ReleaseAssetInfo | null = null;
+  const deltaAssets: ReleaseAssetInfo[] = [];
 
   for (const asset of assets) {
     const setupMatch = config.installerAssetPattern.exec(asset.name);
@@ -127,6 +155,18 @@ export function selectWindowsReleaseAssets(
     const portableMatch = config.portableAssetPattern.exec(asset.name);
     if (portableMatch && portableMatch[1] === semver.raw) {
       portableAsset = asset;
+    }
+    const manifestMatch = config.manifestAssetPattern.exec(asset.name);
+    if (manifestMatch && manifestMatch[1] === semver.raw && validateInitialAssetUrl(asset.browserDownloadUrl, config)) {
+      manifestAsset = asset;
+    }
+    const layerMatch = config.appLayerAssetPattern.exec(asset.name);
+    if (layerMatch && layerMatch[1] === semver.raw && validateInitialAssetUrl(asset.browserDownloadUrl, config)) {
+      appLayerAsset = asset;
+    }
+    const deltaMatch = config.deltaAssetPattern.exec(asset.name);
+    if (deltaMatch && deltaMatch[2] === semver.raw && validateInitialAssetUrl(asset.browserDownloadUrl, config)) {
+      deltaAssets.push(asset);
     }
     if (asset.name.toLowerCase() === config.checksumAssetName.toLowerCase()) {
       checksumAsset = asset;
@@ -175,6 +215,9 @@ export function selectWindowsReleaseAssets(
       installerAsset: chosenInstaller,
       portableAsset,
       checksumAsset,
+      manifestAsset,
+      appLayerAsset,
+      deltaAssets,
     },
   };
 }

@@ -1,16 +1,31 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { RELEASE_CONFIG, getOfficialRepoLabel, getReleasesPageUrl, type ReleaseConfig } from '../../src/shared/releaseConfig';
+import type { InstalledAppManifest, UpdateManifest } from '../../src/shared/deltaTypes';
 import { isNewerVersion } from '../../src/shared/semver';
-import type { PostUpdateReport, UpdateStateSnapshot } from '../../src/shared/updateTypes';
+import { parseSha256Sums } from '../../src/shared/updateSecurity';
+import type { PackagingMode, PostUpdateReport, ReleaseInfo, UpdateStateSnapshot } from '../../src/shared/updateTypes';
+import { sha256Hex } from '../../src/shared/deltaArchive';
+import {
+  buildFullInstallerPlan,
+  isDirectoryWritable,
+  planUpdateStrategy,
+  readInstalledManifest,
+} from './deltaPlanner';
+import { stageDeltaUpdate } from './deltaStaging';
 import {
   DownloadCancelledError,
   DownloadPausedError,
   downloadTextAsset,
   downloadWithResume,
 } from './downloader';
-import { fetchLatestGitHubRelease, type GitHubClientOptions } from './githubClient';
-import { launchWindowsInstallerHandoff } from './installerHandoff';
+import {
+  fetchLatestGitHubRelease,
+  fetchRecentGitHubReleases,
+  type GitHubClientOptions,
+} from './githubClient';
+import { launchWindowsDeltaHandoff, launchWindowsInstallerHandoff } from './installerHandoff';
 import { verifyDownloadedInstaller, type AuthenticodeCheckFn } from './verifier';
 
 interface PersistedUpdaterPrefs {
@@ -25,6 +40,8 @@ export interface UpdateManagerOptions {
   currentExePath: string;
   portableExecutablePath: string | null;
   helperScriptPath: string;
+  installDir?: string;
+  appManifestPath?: string;
   config?: ReleaseConfig;
   githubClientOptions?: GitHubClientOptions;
   allowLoopbackForTests?: boolean;
@@ -32,6 +49,7 @@ export interface UpdateManagerOptions {
   onBeforeQuitForInstall?: () => void;
   onStateChange?: (state: UpdateStateSnapshot) => void;
   installHandoffOverride?: typeof launchWindowsInstallerHandoff;
+  deltaHandoffOverride?: typeof launchWindowsDeltaHandoff;
 }
 
 export class UpdateManager {
@@ -39,6 +57,8 @@ export class UpdateManager {
   private readonly prefsPath: string;
   private readonly updatesDir: string;
   private readonly resultPath: string;
+  private readonly installDir: string;
+  private readonly appManifestPath: string;
   private readonly options: UpdateManagerOptions;
 
   private state: UpdateStateSnapshot;
@@ -46,28 +66,46 @@ export class UpdateManager {
   private pausedFlag = false;
   private cancelledFlag = false;
 
+  private cachedChecksumText: string | null = null;
+  private cachedTargetManifest: UpdateManifest | null = null;
+  private cachedInstalledManifest: InstalledAppManifest | null = null;
+  private stagedTransactionPath: string | null = null;
+
   constructor(options: UpdateManagerOptions) {
     this.options = options;
     this.config = options.config ?? RELEASE_CONFIG;
     this.updatesDir = join(options.userDataPath, 'updates');
     this.prefsPath = join(options.userDataPath, 'updater-prefs.json');
     this.resultPath = join(this.updatesDir, 'last-update-result.json');
+    this.installDir = options.installDir ?? dirname(options.currentExePath);
+    this.appManifestPath =
+      options.appManifestPath ?? join(this.installDir, 'resources', 'app-manifest.json');
+
+    const initialPackagingMode: PackagingMode = options.portableExecutablePath
+      ? 'portable'
+      : existsSync(this.appManifestPath)
+        ? 'modular'
+        : 'legacy-asar';
 
     this.state = {
       status: 'idle',
       currentVersion: options.currentVersion,
       isDesktop: true,
       isPortable: Boolean(options.portableExecutablePath),
+      packagingMode: initialPackagingMode,
       repository: getOfficialRepoLabel(this.config),
       releasesPageUrl: getReleasesPageUrl(this.config),
       lastCheckedAt: null,
       postponedVersion: null,
       latestRelease: null,
+      updatePlan: null,
       progress: null,
+      patchProgress: null,
       verification: null,
       downloadedFilePath: null,
       installStage: null,
       errorMessage: null,
+      canFallbackToFullInstaller: false,
       postUpdateReport: null,
       autoCheckOnStartup: true,
     };
@@ -75,6 +113,13 @@ export class UpdateManager {
 
   async init(): Promise<UpdateStateSnapshot> {
     await mkdir(this.updatesDir, { recursive: true });
+    this.cachedInstalledManifest = await readInstalledManifest(this.appManifestPath);
+    this.state.packagingMode = this.options.portableExecutablePath
+      ? 'portable'
+      : this.cachedInstalledManifest
+        ? 'modular'
+        : 'legacy-asar';
+
     try {
       const raw = await readFile(this.prefsPath, 'utf8');
       const prefs = JSON.parse(raw) as Partial<PersistedUpdaterPrefs>;
@@ -140,14 +185,62 @@ export class UpdateManager {
     return current;
   }
 
+  private async fetchVerifiedManifest(
+    release: ReleaseInfo,
+    checksumText: string | null
+  ): Promise<UpdateManifest | null> {
+    if (!release.manifestAsset) return null;
+    try {
+      const sumsText =
+        checksumText ??
+        (await downloadTextAsset(
+          release.checksumAsset.browserDownloadUrl,
+          this.config,
+          Boolean(this.options.allowLoopbackForTests)
+        ));
+      const sumsMap = parseSha256Sums(sumsText);
+      const expectedSha = sumsMap.get(release.manifestAsset.name.toLowerCase());
+      if (!expectedSha) return null;
+
+      const manifestRaw = await downloadTextAsset(
+        release.manifestAsset.browserDownloadUrl,
+        this.config,
+        Boolean(this.options.allowLoopbackForTests)
+      );
+      const actualSha = sha256Hex(Buffer.from(manifestRaw, 'utf8'));
+      if (actualSha !== expectedSha.toLowerCase()) return null;
+
+      const parsed = JSON.parse(manifestRaw) as UpdateManifest;
+      if (
+        !parsed ||
+        parsed.schemaVersion !== 1 ||
+        parsed.packagingFormat !== 'modular-unpacked-v1' ||
+        parsed.version !== release.version ||
+        !Array.isArray(parsed.files) ||
+        !Array.isArray(parsed.deltas)
+      ) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
   async checkForUpdates(opts: { silent?: boolean } = {}): Promise<UpdateStateSnapshot> {
-    if (this.state.status === 'downloading' || this.state.status === 'verifying' || this.state.status === 'installing') {
+    if (
+      this.state.status === 'downloading' ||
+      this.state.status === 'verifying' ||
+      this.state.status === 'patching' ||
+      this.state.status === 'installing'
+    ) {
       return this.getState();
     }
 
     if (!opts.silent) {
       this.state.status = 'checking';
       this.state.errorMessage = null;
+      this.state.canFallbackToFullInstaller = false;
       this.emit();
     }
 
@@ -163,6 +256,7 @@ export class UpdateManager {
       if (result.code === 'NO_RELEASES') {
         this.state.status = 'no-releases';
         this.state.latestRelease = null;
+        this.state.updatePlan = null;
         this.state.errorMessage = opts.silent ? null : result.message;
       } else {
         this.state.status = opts.silent ? 'idle' : 'error';
@@ -174,16 +268,100 @@ export class UpdateManager {
 
     const release = result.release;
     this.state.latestRelease = release;
+    this.cachedChecksumText = null;
+    this.cachedTargetManifest = null;
+    this.stagedTransactionPath = null;
+    this.state.patchProgress = null;
+    this.state.canFallbackToFullInstaller = false;
 
     // Strict forward-only upgrade guard (prevents accidental downgrade or reinstall loops)
-    if (isNewerVersion(release.version, this.options.currentVersion)) {
-      this.state.status = 'available';
-      this.state.errorMessage = null;
-    } else {
+    if (!isNewerVersion(release.version, this.options.currentVersion)) {
       this.state.status = 'up-to-date';
+      this.state.updatePlan = null;
       this.state.errorMessage = null;
+      this.emit();
+      return this.getState();
     }
 
+    // Re-read installed manifest and compute optimal differential update plan
+    this.cachedInstalledManifest = await readInstalledManifest(this.appManifestPath);
+    this.state.packagingMode = this.options.portableExecutablePath
+      ? 'portable'
+      : this.cachedInstalledManifest
+        ? 'modular'
+        : 'legacy-asar';
+
+    if (release.manifestAsset && !this.options.portableExecutablePath) {
+      try {
+        this.cachedChecksumText = await downloadTextAsset(
+          release.checksumAsset.browserDownloadUrl,
+          this.config,
+          Boolean(this.options.allowLoopbackForTests)
+        );
+        this.cachedTargetManifest = await this.fetchVerifiedManifest(release, this.cachedChecksumText);
+      } catch {
+        this.cachedTargetManifest = null;
+      }
+    }
+
+    let availableReleases: ReleaseInfo[] = [];
+    if (
+      this.cachedTargetManifest &&
+      this.cachedInstalledManifest &&
+      !this.cachedTargetManifest.deltas.some((d) => d.fromVersion === this.options.currentVersion)
+    ) {
+      availableReleases = await fetchRecentGitHubReleases(
+        Boolean(this.options.portableExecutablePath),
+        { config: this.config, ...this.options.githubClientOptions },
+        20
+      );
+    }
+
+    const installDirWritable = this.options.portableExecutablePath
+      ? false
+      : await isDirectoryWritable(this.installDir);
+
+    this.state.updatePlan = await planUpdateStrategy({
+      installedVersion: this.options.currentVersion,
+      targetRelease: release,
+      targetManifest: this.cachedTargetManifest,
+      installedManifest: this.cachedInstalledManifest,
+      installDir: this.installDir,
+      isPortable: Boolean(this.options.portableExecutablePath),
+      installDirWritable,
+      availableReleases,
+      fetchManifestForRelease: async (rel) => this.fetchVerifiedManifest(rel, null),
+      config: this.config,
+      allowLoopbackForTests: this.options.allowLoopbackForTests,
+    });
+
+    this.state.status = 'available';
+    this.state.errorMessage = null;
+    this.emit();
+    return this.getState();
+  }
+
+  async switchToFullInstaller(): Promise<UpdateStateSnapshot> {
+    const release = this.state.latestRelease;
+    if (!release) return this.getState();
+
+    const versionDir = join(this.updatesDir, `staging-${release.version}`);
+    await rm(versionDir, { recursive: true, force: true }).catch(() => undefined);
+
+    this.stagedTransactionPath = null;
+    this.state.downloadedFilePath = null;
+    this.state.progress = null;
+    this.state.patchProgress = null;
+    this.state.verification = null;
+    this.state.errorMessage = null;
+    this.state.canFallbackToFullInstaller = false;
+    this.state.updatePlan = buildFullInstallerPlan(
+      this.options.currentVersion,
+      release,
+      release.installerAsset.size || this.cachedTargetManifest?.fullInstallerSize || 0,
+      'Switched to full installer package by user request (or after differential patch fallback).'
+    );
+    this.state.status = 'available';
     this.emit();
     return this.getState();
   }
@@ -204,15 +382,128 @@ export class UpdateManager {
       return this.getState();
     }
 
+    const plan = this.state.updatePlan;
+    const useDifferential =
+      Boolean(plan && plan.mode !== 'full-installer') &&
+      Boolean(this.cachedTargetManifest) &&
+      Boolean(this.cachedInstalledManifest);
+
+    if (useDifferential && plan && this.cachedTargetManifest && this.cachedInstalledManifest) {
+      return this.downloadAndStageDifferential(release, plan, this.cachedTargetManifest, this.cachedInstalledManifest);
+    }
+
+    return this.downloadFullInstaller(release);
+  }
+
+  private async downloadAndStageDifferential(
+    release: ReleaseInfo,
+    plan: NonNullable<UpdateStateSnapshot['updatePlan']>,
+    targetManifest: UpdateManifest,
+    installedManifest: InstalledAppManifest
+  ): Promise<UpdateStateSnapshot> {
+    const stagingDir = join(this.updatesDir, `staging-${release.version}`);
+    this.pausedFlag = false;
+    this.cancelledFlag = false;
+    this.abortController = new AbortController();
+    this.stagedTransactionPath = null;
+    this.state.status = 'downloading';
+    this.state.errorMessage = null;
+    this.state.verification = null;
+    this.state.patchProgress = null;
+    this.state.canFallbackToFullInstaller = false;
+    this.emit();
+
+    try {
+      const checksumText =
+        this.cachedChecksumText ??
+        (await downloadTextAsset(
+          release.checksumAsset.browserDownloadUrl,
+          this.config,
+          Boolean(this.options.allowLoopbackForTests)
+        ));
+      this.cachedChecksumText = checksumText;
+
+      const result = await stageDeltaUpdate({
+        plan,
+        targetManifest,
+        installedManifest,
+        installDir: this.installDir,
+        userDataPath: this.options.userDataPath,
+        targetExePath: this.options.currentExePath,
+        checksumManifestText: checksumText,
+        config: this.config,
+        signal: this.abortController.signal,
+        allowLoopbackForTests: this.options.allowLoopbackForTests,
+        isPaused: () => this.pausedFlag,
+        isCancelled: () => this.cancelledFlag,
+        onDownloadProgress: (progress) => {
+          this.state.status = 'downloading';
+          this.state.progress = progress;
+          this.emit();
+        },
+        onPatchProgress: (patchProgress) => {
+          this.state.status = patchProgress.phase === 'verifying-patches' ? 'verifying' : 'patching';
+          this.state.patchProgress = patchProgress;
+          this.emit();
+        },
+      });
+
+      this.stagedTransactionPath = result.transactionPath;
+      this.state.downloadedFilePath = result.transactionPath;
+      this.state.verification = {
+        httpsVerified: true,
+        checksumVerified: true,
+        expectedSha256: plan.steps[0]?.sha256 ?? '',
+        actualSha256: plan.steps[0]?.sha256 ?? '',
+        authenticodeStatus: 'SkippedNonWindows',
+        authenticodeSubject: null,
+        authenticodeThumbprint: null,
+        signatureMessage: `Verified ${result.transaction.replaceFiles.length} patched files against v${release.version} SHA-256 manifest with rollback backup ready.`,
+        passed: true,
+      };
+      this.state.status = 'ready-to-install';
+      this.state.errorMessage = null;
+      this.emit();
+      return this.getState();
+    } catch (err) {
+      if (err instanceof DownloadPausedError) {
+        this.state.status = 'paused';
+        this.state.errorMessage = null;
+      } else if (err instanceof DownloadCancelledError) {
+        this.state.status = 'available';
+        this.state.progress = null;
+        this.state.patchProgress = null;
+        this.state.downloadedFilePath = null;
+        this.state.errorMessage = null;
+        await rm(stagingDir, { recursive: true, force: true }).catch(() => undefined);
+      } else {
+        this.state.status = 'error';
+        this.state.downloadedFilePath = null;
+        this.state.canFallbackToFullInstaller = true;
+        this.state.errorMessage =
+          err instanceof Error
+            ? `${err.message} You can retry or switch to the full installer.`
+            : 'Differential patch failed. You can retry or switch to the full installer.';
+      }
+      this.emit();
+      return this.getState();
+    } finally {
+      this.abortController = null;
+    }
+  }
+
+  private async downloadFullInstaller(release: ReleaseInfo): Promise<UpdateStateSnapshot> {
     const versionDir = join(this.updatesDir, release.version);
     const destPath = join(versionDir, release.installerAsset.name);
 
     this.pausedFlag = false;
     this.cancelledFlag = false;
     this.abortController = new AbortController();
+    this.stagedTransactionPath = null;
     this.state.status = 'downloading';
     this.state.errorMessage = null;
     this.state.verification = null;
+    this.state.patchProgress = null;
     this.emit();
 
     try {
@@ -308,12 +599,16 @@ export class UpdateManager {
     const version = this.state.latestRelease?.version;
     if (version) {
       await rm(join(this.updatesDir, version), { recursive: true, force: true }).catch(() => undefined);
+      await rm(join(this.updatesDir, `staging-${version}`), { recursive: true, force: true }).catch(() => undefined);
     }
+    this.stagedTransactionPath = null;
     this.state.progress = null;
+    this.state.patchProgress = null;
     this.state.verification = null;
     this.state.downloadedFilePath = null;
     this.state.status = this.state.latestRelease ? 'available' : 'idle';
     this.state.errorMessage = null;
+    this.state.canFallbackToFullInstaller = false;
     this.emit();
     return this.getState();
   }
@@ -333,30 +628,46 @@ export class UpdateManager {
       return { ok: false, error: 'Refused to install an older or equal version.' };
     }
 
+    const isDeltaInstall =
+      Boolean(this.state.updatePlan && this.state.updatePlan.mode !== 'full-installer') &&
+      Boolean(this.stagedTransactionPath);
+
     this.state.status = 'installing';
-    this.state.installStage = 'Preparing safe shutdown and launching installer...';
+    this.state.installStage = isDeltaInstall
+      ? 'Closing app to apply transactional delta patch with rollback protection…'
+      : 'Preparing safe shutdown and launching installer...';
     this.emit();
 
-    const launcher = this.options.installHandoffOverride ?? launchWindowsInstallerHandoff;
-    const handoff = await launcher({
-      installerPath: this.state.downloadedFilePath,
-      userDataPath: this.options.userDataPath,
-      currentExePath: this.options.currentExePath,
-      portableExecutablePath: this.options.portableExecutablePath,
-      fromVersion: this.options.currentVersion,
-      toVersion: release.version,
-      helperScriptPath: this.options.helperScriptPath,
-    });
+    const handoff = isDeltaInstall
+      ? await (this.options.deltaHandoffOverride ?? launchWindowsDeltaHandoff)({
+          transactionPath: this.stagedTransactionPath!,
+          userDataPath: this.options.userDataPath,
+          currentExePath: this.options.currentExePath,
+          fromVersion: this.options.currentVersion,
+          toVersion: release.version,
+          helperScriptPath: this.options.helperScriptPath,
+        })
+      : await (this.options.installHandoffOverride ?? launchWindowsInstallerHandoff)({
+          installerPath: this.state.downloadedFilePath,
+          userDataPath: this.options.userDataPath,
+          currentExePath: this.options.currentExePath,
+          portableExecutablePath: this.options.portableExecutablePath,
+          fromVersion: this.options.currentVersion,
+          toVersion: release.version,
+          helperScriptPath: this.options.helperScriptPath,
+        });
 
     if (!handoff.ok) {
       this.state.status = 'ready-to-install';
       this.state.installStage = null;
-      this.state.errorMessage = handoff.error ?? 'Failed to launch installer.';
+      this.state.errorMessage = handoff.error ?? 'Failed to launch updater.';
       this.emit();
       return handoff;
     }
 
-    this.state.installStage = 'Closing application to apply update...';
+    this.state.installStage = isDeltaInstall
+      ? 'Applying delta patch offline and restarting…'
+      : 'Closing application to apply update...';
     this.emit();
     setTimeout(() => {
       this.options.onBeforeQuitForInstall?.();

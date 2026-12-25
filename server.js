@@ -33,7 +33,7 @@ async function serveFile(res, filePath) {
   const ext = extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
   const cacheControl =
-    ext === '.html' || filePath.includes('worklets')
+    ext === '.html' || ext === '.js' || ext === '.mjs' || ext === '.css' || filePath.includes('worklets')
       ? 'no-cache'
       : 'public, max-age=3600';
 

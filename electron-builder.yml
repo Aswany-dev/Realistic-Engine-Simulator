@@ -5,6 +5,9 @@ directories:
   buildResources: build
   output: release
 
+asar: false
+afterPack: ./scripts/after-pack.cjs
+
 files:
   - dist/**/*
   - dist-electron/**/*

@@ -204,4 +204,69 @@ describe('SHA-256 Checksum & Authenticode Policy Verification', () => {
       { type: 'paragraph', text: 'Plain line' },
     ]);
   });
+
+  it('validates relative install paths and extracts optional differential release assets', async () => {
+    const { validateRelativeInstallPath } = await import('../src/shared/updateSecurity');
+    expect(validateRelativeInstallPath('resources/app/dist/assets/dashboard.js')).toBe(
+      'resources/app/dist/assets/dashboard.js'
+    );
+    expect(validateRelativeInstallPath('../outside.exe')).toBeNull();
+    expect(validateRelativeInstallPath('C:\\Windows\\cmd.exe')).toBeNull();
+    expect(validateRelativeInstallPath('\\\\host\\share\\file')).toBeNull();
+    expect(validateRelativeInstallPath('/absolute/path')).toBeNull();
+    expect(validateRelativeInstallPath('bad\0name')).toBeNull();
+
+    const base = `https://github.com/${RELEASE_CONFIG.githubOwner}/${RELEASE_CONFIG.githubRepo}/releases/download/v1.2.1`;
+    const res = selectWindowsReleaseAssets(
+      {
+        tag_name: 'v1.2.1',
+        name: 'v1.2.1',
+        body: 'Delta release',
+        html_url: `https://github.com/${RELEASE_CONFIG.githubOwner}/${RELEASE_CONFIG.githubRepo}/releases/tag/v1.2.1`,
+        draft: false,
+        prerelease: false,
+        assets: [
+          {
+            name: 'Realistic-Engine-Simulator-Setup-1.2.1.exe',
+            browser_download_url: `${base}/Realistic-Engine-Simulator-Setup-1.2.1.exe`,
+            size: 120000000,
+          },
+          {
+            name: 'SHA256SUMS.txt',
+            browser_download_url: `${base}/SHA256SUMS.txt`,
+            size: 400,
+          },
+          {
+            name: 'update-manifest-1.2.1.json',
+            browser_download_url: `${base}/update-manifest-1.2.1.json`,
+            size: 2048,
+          },
+          {
+            name: 'app-layer-1.2.1.respack',
+            browser_download_url: `${base}/app-layer-1.2.1.respack`,
+            size: 180000,
+          },
+          {
+            name: 'delta-1.2.0-to-1.2.1.respatch',
+            browser_download_url: `${base}/delta-1.2.0-to-1.2.1.respatch`,
+            size: 45000,
+          },
+          {
+            name: 'delta-1.2.0-to-1.2.1.respatch',
+            browser_download_url: 'https://evil.example/fake.respatch',
+            size: 100,
+          },
+        ],
+      },
+      false
+    );
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.release.manifestAsset?.name).toBe('update-manifest-1.2.1.json');
+      expect(res.release.appLayerAsset?.name).toBe('app-layer-1.2.1.respack');
+      expect(res.release.deltaAssets).toHaveLength(1);
+      expect(res.release.deltaAssets[0].name).toBe('delta-1.2.0-to-1.2.1.respatch');
+    }
+  });
 });

@@ -17,21 +17,26 @@ export function createInitialUpdateState(
   lastCheckedAt: string | null,
   postponedVersion: string | null
 ): UpdateStateSnapshot {
+  const isDesktop = Boolean(typeof window !== 'undefined' && window.desktopUpdater);
   return {
     status: 'idle',
     currentVersion: getInstalledAppVersion(),
-    isDesktop: Boolean(typeof window !== 'undefined' && window.desktopUpdater),
+    isDesktop,
     isPortable: false,
+    packagingMode: isDesktop ? 'modular' : 'web',
     repository: getOfficialRepoLabel(RELEASE_CONFIG),
     releasesPageUrl: getReleasesPageUrl(RELEASE_CONFIG),
     lastCheckedAt,
     postponedVersion,
     latestRelease: null,
+    updatePlan: null,
     progress: null,
+    patchProgress: null,
     verification: null,
     downloadedFilePath: null,
     installStage: null,
     errorMessage: null,
+    canFallbackToFullInstaller: false,
     postUpdateReport: null,
     autoCheckOnStartup,
   };
@@ -167,12 +172,49 @@ export class RendererUpdateClient {
       }
 
       const hasUpdate = isNewerVersion(selected.release.version, this.webState.currentVersion);
+      const fullBytes = selected.release.installerAsset.size;
+      const appLayerBytes = selected.release.appLayerAsset?.size ?? 0;
+      const webUpdatePlan = hasUpdate
+        ? {
+            mode: 'full-installer' as const,
+            fromVersion: this.webState.currentVersion,
+            toVersion: selected.release.version,
+            downloadBytes: fullBytes,
+            fullDownloadBytes: fullBytes,
+            savedBytes: 0,
+            savedPercent: 0,
+            changedFiles: 0,
+            addedFiles: 0,
+            deletedFiles: 0,
+            unchangedFiles: 0,
+            versionChain: [this.webState.currentVersion, selected.release.version],
+            fallbackReason:
+              appLayerBytes > 0
+                ? `Browser preview downloads the full Windows Setup installer for first-time installation. Once installed, the desktop app applies compact differential updates (modular app layer is ${(appLayerBytes / 1024).toFixed(0)} KB).`
+                : 'Browser preview downloads the Windows Setup installer directly. Once installed, the desktop app receives compact differential delta patches for future releases.',
+            steps: [
+              {
+                fromVersion: this.webState.currentVersion,
+                toVersion: selected.release.version,
+                assetName: selected.release.installerAsset.name,
+                downloadUrl: selected.release.installerAsset.browserDownloadUrl,
+                size: fullBytes,
+                sha256: '',
+                kind: 'full-installer' as const,
+              },
+            ],
+            changedModules: ['Full Installer Package'],
+          }
+        : null;
+
       this.webState = {
         ...this.webState,
         status: hasUpdate ? 'available' : 'up-to-date',
         lastCheckedAt: checkedAt,
         latestRelease: selected.release,
+        updatePlan: webUpdatePlan,
         errorMessage: null,
+        canFallbackToFullInstaller: false,
       };
       this.emit();
       return { ...this.webState };
@@ -222,6 +264,16 @@ export class RendererUpdateClient {
   async cancelDownload(): Promise<UpdateStateSnapshot> {
     if (this.isDesktop) {
       return window.desktopUpdater!.cancelDownload();
+    }
+    return { ...this.webState };
+  }
+
+  async switchToFullInstaller(): Promise<UpdateStateSnapshot> {
+    if (this.isDesktop) {
+      const next = await window.desktopUpdater!.switchToFullInstaller();
+      this.webState = next;
+      this.emit();
+      return next;
     }
     return { ...this.webState };
   }

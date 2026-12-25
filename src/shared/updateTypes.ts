@@ -1,3 +1,5 @@
+import type { PatchProgress, UpdatePlan } from './deltaTypes';
+
 export type UpdateStatus =
   | 'idle'
   | 'checking'
@@ -6,6 +8,7 @@ export type UpdateStatus =
   | 'downloading'
   | 'paused'
   | 'verifying'
+  | 'patching'
   | 'ready-to-install'
   | 'installing'
   | 'error'
@@ -37,6 +40,9 @@ export interface ReleaseInfo {
   installerAsset: ReleaseAssetInfo;
   portableAsset: ReleaseAssetInfo | null;
   checksumAsset: ReleaseAssetInfo;
+  manifestAsset: ReleaseAssetInfo | null;
+  appLayerAsset: ReleaseAssetInfo | null;
+  deltaAssets: ReleaseAssetInfo[];
 }
 
 export interface DownloadProgress {
@@ -65,23 +71,34 @@ export interface PostUpdateReport {
   toVersion: string;
   message: string;
   completedAt: string;
+  mode?: 'delta' | 'nsis' | 'portable';
+  rolledBack?: boolean;
+  downloadedBytes?: number;
+  fullSizeBytes?: number;
+  savedPercent?: number;
 }
+
+export type PackagingMode = 'modular' | 'portable' | 'legacy-asar' | 'web';
 
 export interface UpdateStateSnapshot {
   status: UpdateStatus;
   currentVersion: string;
   isDesktop: boolean;
   isPortable: boolean;
+  packagingMode: PackagingMode;
   repository: string;
   releasesPageUrl: string;
   lastCheckedAt: string | null;
   postponedVersion: string | null;
   latestRelease: ReleaseInfo | null;
+  updatePlan: UpdatePlan | null;
   progress: DownloadProgress | null;
+  patchProgress: PatchProgress | null;
   verification: VerificationResult | null;
   downloadedFilePath: string | null;
   installStage: string | null;
   errorMessage: string | null;
+  canFallbackToFullInstaller: boolean;
   postUpdateReport: PostUpdateReport | null;
   autoCheckOnStartup: boolean;
 }
@@ -103,6 +120,7 @@ export interface DesktopUpdaterBridge {
   pauseDownload: () => Promise<UpdateStateSnapshot>;
   resumeDownload: () => Promise<UpdateStateSnapshot>;
   cancelDownload: () => Promise<UpdateStateSnapshot>;
+  switchToFullInstaller: () => Promise<UpdateStateSnapshot>;
   installUpdate: () => Promise<{ ok: boolean; error?: string }>;
   postponeUpdate: (version: string) => Promise<UpdateStateSnapshot>;
   setAutoCheck: (enabled: boolean) => Promise<UpdateStateSnapshot>;

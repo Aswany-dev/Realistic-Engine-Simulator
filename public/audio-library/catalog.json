@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "libraryVersion": "1.0.0",
+  "description": "Versioned audio asset catalog. Place licensed or CC0 per-pack recordings under public/audio-library/packs/<packId>/ so unchanged audio packs are never re-downloaded during app updates.",
+  "packs": []
+}

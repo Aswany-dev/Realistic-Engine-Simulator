@@ -2,6 +2,18 @@
 
 All notable releases of **Realistic Engine Simulator** follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
+## [1.2.0] - 2026-12-25
+
+### Intelligent Differential Updates (Delta Patching) & Modular Packaging
+- **Modular, Delta-Friendly Desktop Packaging**: Switched from monolithic `app.asar` to unpacked discrete modules (`vendor-react.js`, `engine-configs.js`, `dashboard.js`, `dashboard.css`, `worklets/engine-dsp-processor.js`, `config/engine-configs.json`, `audio-library/catalog.json`, `dist-electron/*.cjs`) with deterministic on-disk filenames and `resources/app-manifest.json` stamped automatically during `afterPack`.
+- **Zero-Dependency `RESDELTA v1` Binary Diff Codec**: Pure TypeScript rolling-hash binary diff/patch engine with bsdiff-style residual `DIFF` coding and native Zstandard compression (with Brotli fallback) plus `RSPK v1` archive containers enforcing strict path-traversal rejection and per-entry SHA-256 verification.
+- **4-Tier Intelligent Update Planner**: Automatically selects the smallest safe path: (1) direct binary delta (`.respatch`), (2) shortest-byte multi-hop patch chain via Dijkstra (`v1.2.0 → v1.2.1 → v1.2.5`), (3) selective modular file sync (standalone versioned audio-library assets + `app-layer-<ver>.respack` when core runtime is unchanged), or (4) full Windows installer fallback with an explicit user-facing reason when required (legacy ASAR upgrade, portable EXE, missing/corrupted core files, unwritable install dir, or patch ≥ 70% of full installer).
+- **Transactional Staging, Backup & Automatic Rollback**: Downloads only changed patches into `%APPDATA%\Realistic Engine Simulator\updates\staging-<version>`, verifies SHA-256 checksums, applies patches to isolated copies, verifies every resulting file against the new manifest, backs up files before committing while the app is closed (`apply-update.ps1`), removes obsolete files, preserves all user settings/presets, and automatically rolls back on any write or verification error.
+- **Automated Release Pipeline**: GitHub Actions now publishes `update-manifest-<version>.json`, `app-layer-<version>.respack`, `delta-<prev>-to-<version>.respatch`, standalone changed audio assets, `SHA256SUMS.txt`, and fallback `Setup`/`Portable` EXEs while preserving all prior releases.
+- **Differential Update UI & Statistics**: The Update window and Settings panel now display strategy badges (`DELTA PATCH`, `CHAINED DELTA`, `MODULAR FILE SYNC`, `FULL INSTALLER`), Full Update vs. Actual Download vs. Data Saved (`%`), changed/added/removed/skipped file counts, multi-hop version chains, changed module chips, live patch progress, fallback explanations, and an explicit **Switch to Full Installer** control on patch failures.
+
+> **Upgrading from v1.0.0 / v1.1.0:** This release transitions from monolithic `app.asar` packaging to the modular unpacked layout, so installing `v1.2.0` requires one final full update. Starting from `v1.2.0`, every future release delivers tiny binary delta patches (often a few KB instead of ~116 MB).
+
 ## [1.1.0] - 2026-12-25
 
 ### Realistic Audio Engine & Cold-Start Overhaul

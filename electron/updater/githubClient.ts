@@ -1,4 +1,10 @@
-import { RELEASE_CONFIG, getLatestReleaseApiUrl, type ReleaseConfig } from '../../src/shared/releaseConfig';
+import {
+  RELEASE_CONFIG,
+  getLatestReleaseApiUrl,
+  getReleasesListApiUrl,
+  type ReleaseConfig,
+} from '../../src/shared/releaseConfig';
+import { compareSemver } from '../../src/shared/semver';
 import { selectWindowsReleaseAssets, type GitHubReleaseApiPayload } from '../../src/shared/updateSecurity';
 import type { ReleaseInfo } from '../../src/shared/updateTypes';
 
@@ -9,6 +15,7 @@ export type FetchReleaseResult =
 export interface GitHubClientOptions {
   config?: ReleaseConfig;
   apiUrlOverride?: string;
+  releasesListApiUrlOverride?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -85,6 +92,62 @@ export async function fetchLatestGitHubRelease(
         ? 'Timed out connecting to GitHub Releases. Check your internet connection.'
         : 'Unable to reach GitHub Releases. Verify your internet connection and try again.',
     };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Fetches recent published releases sorted newest-first so the delta planner can
+ * build shortest-path multi-hop patch chains across intermediate versions.
+ */
+export async function fetchRecentGitHubReleases(
+  isPortableBuild: boolean,
+  options: GitHubClientOptions = {},
+  perPage = 20
+): Promise<ReleaseInfo[]> {
+  const config = options.config ?? RELEASE_CONFIG;
+  const url = options.releasesListApiUrlOverride ?? getReleasesListApiUrl(config, perPage);
+  const fetchFn = options.fetchImpl ?? fetch;
+
+  if (!options.releasesListApiUrlOverride) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' || parsed.hostname.toLowerCase() !== 'api.github.com') {
+        return [];
+      }
+    } catch {
+      return [];
+    }
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), config.requestTimeoutMs);
+  try {
+    const response = await fetchFn(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': config.userAgent,
+      },
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const list = (await response.json()) as unknown;
+    if (!Array.isArray(list)) return [];
+
+    const releases: ReleaseInfo[] = [];
+    for (const item of list) {
+      const selected = selectWindowsReleaseAssets(item as GitHubReleaseApiPayload, isPortableBuild, config);
+      if (selected.ok) {
+        releases.push(selected.release);
+      }
+    }
+    releases.sort((a, b) => compareSemver(b.version, a.version));
+    return releases;
+  } catch {
+    return [];
   } finally {
     clearTimeout(timeout);
   }

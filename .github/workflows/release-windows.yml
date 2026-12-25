@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and publish (e.g. v1.0.0)'
+        description: 'Release tag to build and publish (e.g. v1.2.0)'
         required: false
         type: string
 
@@ -55,7 +55,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build AudioWorklet, web assets, and Electron shell
+      - name: Build AudioWorklet, modular configs, web assets, and Electron shell
         run: npm run build:desktop
 
       - name: Typecheck renderer and Electron bundles
@@ -77,8 +77,10 @@ jobs:
           }
           npx electron-builder --win nsis portable --x64 --publish never
 
-      - name: Generate SHA256SUMS.txt checksum manifest
+      - name: Generate differential update manifest, app layer, delta patches, and SHA256SUMS.txt
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $version = "${{ steps.meta.outputs.version }}"
           $setup = "release/Realistic-Engine-Simulator-Setup-$version.exe"
@@ -88,22 +90,43 @@ jobs:
               throw "Expected release artifact missing: $f"
             }
           }
-          $lines = @()
-          foreach ($f in @($setup, $portable)) {
-            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower()
-            $name = Split-Path -Leaf $f
-            $lines += "$hash  $name"
+          node dist-electron/delta-cli.cjs generate-release-deltas `
+            --unpacked "release/win-unpacked" `
+            --release-dir "release" `
+            --version "$version" `
+            --setup-exe "$setup" `
+            --portable-exe "$portable" `
+            --github-repo "${{ github.repository }}" `
+            --max-prev 3
+          if ($LASTEXITCODE -ne 0) {
+            throw "delta-cli generate-release-deltas failed with exit code $LASTEXITCODE"
           }
-          $lines | Set-Content -LiteralPath "release/SHA256SUMS.txt" -Encoding ascii
+          $required = @(
+            $setup,
+            $portable,
+            "release/update-manifest-$version.json",
+            "release/app-layer-$version.respack",
+            "release/SHA256SUMS.txt"
+          )
+          foreach ($r in $required) {
+            if (-not (Test-Path -LiteralPath $r)) {
+              throw "Expected differential release artifact missing: $r"
+            }
+          }
           Write-Host "=== SHA256SUMS.txt ==="
           Get-Content "release/SHA256SUMS.txt"
+          Write-Host "=== DELTA_SUMMARY.md ==="
+          if (Test-Path -LiteralPath "release/DELTA_SUMMARY.md") {
+            Get-Content "release/DELTA_SUMMARY.md"
+          }
 
-      - name: Extract release notes from CHANGELOG.md
+      - name: Extract release notes from CHANGELOG.md and append delta summary
         id: notes
         shell: pwsh
         run: |
           $version = "${{ steps.meta.outputs.version }}"
           $notesFile = "release/RELEASE_NOTES.md"
+          $body = $null
           if (Test-Path -LiteralPath "CHANGELOG.md") {
             $raw = Get-Content "CHANGELOG.md" -Raw
             $pattern = "(?ms)^##\s+\[?v?$([regex]::Escape($version))\]?.*?\r?\n(.*?)(?=^##\s+|\z)"
@@ -119,10 +142,18 @@ jobs:
               "### Downloads (Windows 10 / 11, x64)"
               "- **Installer:** ``Realistic-Engine-Simulator-Setup-$version.exe``"
               "- **Portable:** ``Realistic-Engine-Simulator-Portable-$version.exe``"
+              "- **Update Manifest:** ``update-manifest-$version.json``"
+              "- **Modular App Layer:** ``app-layer-$version.respack``"
               "- **Checksums:** ``SHA256SUMS.txt``"
               ""
-              "All release files are built automatically on GitHub Actions and verified by the built-in updater via HTTPS and SHA-256 checksums."
+              "All release files are built automatically on GitHub Actions and verified by the built-in differential updater via HTTPS and SHA-256 checksums."
             ) -join "`n"
+          }
+          if (Test-Path -LiteralPath "release/DELTA_SUMMARY.md") {
+            $deltaSummary = (Get-Content "release/DELTA_SUMMARY.md" -Raw).Trim()
+            if ($deltaSummary.Length -gt 0) {
+              $body = "$body`n`n$deltaSummary"
+            }
           }
           $body | Set-Content -LiteralPath $notesFile -Encoding UTF8
 
@@ -138,4 +169,8 @@ jobs:
           files: |
             release/Realistic-Engine-Simulator-Setup-${{ steps.meta.outputs.version }}.exe
             release/Realistic-Engine-Simulator-Portable-${{ steps.meta.outputs.version }}.exe
+            release/update-manifest-${{ steps.meta.outputs.version }}.json
+            release/app-layer-${{ steps.meta.outputs.version }}.respack
+            release/delta-*-to-${{ steps.meta.outputs.version }}.respatch
+            release/audio-*-${{ steps.meta.outputs.version }}.zst
             release/SHA256SUMS.txt
