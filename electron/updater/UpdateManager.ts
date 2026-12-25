@@ -11,7 +11,7 @@ import {
 } from './downloader';
 import { fetchLatestGitHubRelease, type GitHubClientOptions } from './githubClient';
 import { launchWindowsInstallerHandoff } from './installerHandoff';
-import { verifyDownloadedInstaller } from './verifier';
+import { verifyDownloadedInstaller, type AuthenticodeCheckFn } from './verifier';
 
 interface PersistedUpdaterPrefs {
   autoCheckOnStartup: boolean;
@@ -28,6 +28,7 @@ export interface UpdateManagerOptions {
   config?: ReleaseConfig;
   githubClientOptions?: GitHubClientOptions;
   allowLoopbackForTests?: boolean;
+  authenticodeChecker?: AuthenticodeCheckFn;
   onBeforeQuitForInstall?: () => void;
   onStateChange?: (state: UpdateStateSnapshot) => void;
   installHandoffOverride?: typeof launchWindowsInstallerHandoff;
@@ -244,7 +245,8 @@ export class UpdateManager {
         filePath,
         release.installerAsset.name,
         checksumManifest,
-        this.config
+        this.config,
+        this.options.authenticodeChecker
       );
 
       this.state.verification = verification;

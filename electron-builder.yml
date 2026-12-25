@@ -26,7 +26,6 @@ win:
       arch:
         - x64
   verifyUpdateCodeSignature: false
-  publisherName: Aswany-dev
 
 nsis:
   artifactName: Realistic-Engine-Simulator-Setup-${version}.${ext}

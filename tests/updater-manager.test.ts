@@ -133,6 +133,13 @@ describe('UpdateManager End-to-End State Machine', () => {
       portableExecutablePath: null,
       helperScriptPath: join(userDataDir, 'apply-update.ps1'),
       allowLoopbackForTests: true,
+      authenticodeChecker: async () => ({
+        ok: true,
+        status: 'NotSigned',
+        subject: null,
+        thumbprint: null,
+        message: 'Unsigned test payload',
+      }),
       githubClientOptions: { apiUrlOverride: `${baseUrl}/api/latest` },
       installHandoffOverride: async () => {
         handoffCalled = true;

@@ -106,11 +106,25 @@ export async function checkWindowsAuthenticode(
   }
 }
 
+export interface AuthenticodeCheckResult {
+  ok: boolean;
+  status: AuthenticodeStatus;
+  subject: string | null;
+  thumbprint: string | null;
+  message: string;
+}
+
+export type AuthenticodeCheckFn = (
+  filePath: string,
+  config?: ReleaseConfig
+) => Promise<AuthenticodeCheckResult>;
+
 export async function verifyDownloadedInstaller(
   filePath: string,
   expectedFileName: string,
   checksumManifestText: string,
-  config: ReleaseConfig = RELEASE_CONFIG
+  config: ReleaseConfig = RELEASE_CONFIG,
+  authenticodeChecker: AuthenticodeCheckFn = checkWindowsAuthenticode
 ): Promise<VerificationResult> {
   const checksumMap = parseSha256Sums(checksumManifestText);
   const expectedSha256 = checksumMap.get(expectedFileName.toLowerCase()) ?? '';
@@ -149,7 +163,7 @@ export async function verifyDownloadedInstaller(
     };
   }
 
-  const sig = await checkWindowsAuthenticode(filePath, config);
+  const sig = await authenticodeChecker(filePath, config);
   if (!sig.ok) {
     await unlink(filePath).catch(() => undefined);
   }

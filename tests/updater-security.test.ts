@@ -133,20 +133,51 @@ describe('SHA-256 Checksum & Authenticode Policy Verification', () => {
       await writeFile(goodFile, content);
       const expected = createHash('sha256').update(content).digest('hex');
 
+      const unsignedOk = async () => ({
+        ok: true,
+        status: 'NotSigned' as const,
+        subject: null,
+        thumbprint: null,
+        message: 'Unsigned test payload',
+      });
+
       const goodResult = await verifyDownloadedInstaller(
         goodFile,
         'Realistic-Engine-Simulator-Setup-1.1.0.exe',
-        `${expected}  Realistic-Engine-Simulator-Setup-1.1.0.exe\n`
+        `${expected}  Realistic-Engine-Simulator-Setup-1.1.0.exe\n`,
+        RELEASE_CONFIG,
+        unsignedOk
       );
       expect(goodResult.passed).toBe(true);
       expect(goodResult.checksumVerified).toBe(true);
+
+      const sigFailFile = join(dir, 'Realistic-Engine-Simulator-Setup-1.1.0-badsig.exe');
+      await writeFile(sigFailFile, content);
+      const sigFailResult = await verifyDownloadedInstaller(
+        sigFailFile,
+        'Realistic-Engine-Simulator-Setup-1.1.0.exe',
+        `${expected}  Realistic-Engine-Simulator-Setup-1.1.0.exe\n`,
+        RELEASE_CONFIG,
+        async () => ({
+          ok: false,
+          status: 'HashMismatch' as const,
+          subject: null,
+          thumbprint: null,
+          message: 'Signature hash mismatch',
+        })
+      );
+      expect(sigFailResult.passed).toBe(false);
+      expect(sigFailResult.checksumVerified).toBe(true);
+      expect(sigFailResult.authenticodeStatus).toBe('HashMismatch');
 
       const badFile = join(dir, 'Realistic-Engine-Simulator-Setup-1.1.0-tampered.exe');
       await writeFile(badFile, Buffer.from('tampered-bytes'));
       const badResult = await verifyDownloadedInstaller(
         badFile,
         'Realistic-Engine-Simulator-Setup-1.1.0.exe',
-        `${expected}  Realistic-Engine-Simulator-Setup-1.1.0.exe\n`
+        `${expected}  Realistic-Engine-Simulator-Setup-1.1.0.exe\n`,
+        RELEASE_CONFIG,
+        unsignedOk
       );
       expect(badResult.passed).toBe(false);
       expect(badResult.checksumVerified).toBe(false);
