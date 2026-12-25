@@ -80,7 +80,19 @@ Every built-in engine sound is synthesized in real time at **48 kHz stereo** ins
 
 Every action also has a clickable GUI button and holdable pointer-capture pedal.
 
-## Installation & Running Locally
+## Windows Desktop App & Automatic Updates (Windows 10 / 11)
+
+Download pre-built standalone Windows executables from the **[GitHub Releases page](https://github.com/Aswany-dev/Realistic-Engine-Simulator/releases)** — no Node.js, Python, or developer dependencies required:
+
+- **`Realistic-Engine-Simulator-Setup-<version>.exe`** — Guided NSIS installer with Start Menu & Desktop shortcuts, custom icon, version metadata, and preserved `%APPDATA%` user settings/presets.
+- **`Realistic-Engine-Simulator-Portable-<version>.exe`** — Single-file portable app (no install needed).
+- **`SHA256SUMS.txt`** — Cryptographic SHA-256 verification manifest for every release.
+
+Once installed, the built-in **Software Updates** system (**Settings & Updates**) checks GitHub Releases over HTTPS on startup (toggleable), verifies downloaded installers via SHA-256 checksums and Windows Authenticode signatures when signed, safely closes running files before upgrading, preserves all saved presets/settings, and restarts automatically.
+
+![Settings & Software Updates](docs/screenshots/updates-settings.png)
+
+## Installation & Running from Source
 
 Requires **Node.js 20+** (or **Bun 1.1+**).
 
@@ -91,7 +103,14 @@ npm install
 npm run dev
 ```
 
-For a production build and local static server:
+Build the desktop Electron bundles & Windows executables locally (Windows host recommended):
+
+```bash
+npm run build:desktop
+npm run package:win
+```
+
+For a web production build and local server:
 
 ```bash
 npm run build
@@ -99,7 +118,7 @@ npm start
 # Open http://localhost:8080
 ```
 
-Run the automated test & 48 kHz offline acoustic verification suite:
+Run the automated test, typecheck & 48 kHz offline acoustic verification suite:
 
 ```bash
 npm test
@@ -111,6 +130,8 @@ npm run typecheck
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [Audio Synthesis & DSP Architecture](docs/AUDIO_ARCHITECTURE.md)
 - [Engine Configuration Guide](docs/ENGINE_CONFIGURATIONS.md)
+- [Windows Release, Installer & Automatic Updater Guide](docs/WINDOWS_RELEASE_AND_UPDATES.md)
+- [Changelog](CHANGELOG.md)
 - Example preset files live in [`presets/`](presets/)
 
 ## Audio Provenance & Licensing
@@ -120,5 +141,6 @@ npm run typecheck
 
 ## Current Limitations
 
-- `setSinkId()` output device routing depends on browser support (Chromium/Edge support it; Safari/Firefox fall back to system default with a clear banner).
+- `setSinkId()` output device routing depends on browser support (Chromium/Edge and the Windows desktop app support it; Safari/Firefox fall back to system default with a clear banner).
 - Audio playback requires a user gesture (`Start Ignition`, `Auto-Drive`, or key press) per browser autoplay policies.
+- Optional Windows Authenticode code signing requires `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` secrets in GitHub Actions; unsigned builds are still strictly verified against official GitHub HTTPS and `SHA256SUMS.txt`.

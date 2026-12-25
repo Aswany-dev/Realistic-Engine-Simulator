@@ -1,0 +1,141 @@
+name: Release Windows Desktop
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v1.0.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Resolve release version & tag
+        id: meta
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.tag }}") {
+            "${{ inputs.tag }}"
+          } elseif ("${{ github.ref }}".StartsWith("refs/tags/")) {
+            "${{ github.ref_name }}"
+          } else {
+            "v$version"
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Release tag '$tag' must match vMAJOR.MINOR.PATCH"
+          }
+          $tagVersion = $tag.TrimStart('v')
+          if ($tagVersion -ne $version) {
+            throw "Tag version ($tagVersion) does not match package.json version ($version)"
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building release $tag (version $version)"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build AudioWorklet, web assets, and Electron shell
+        run: npm run build:desktop
+
+      - name: Typecheck renderer and Electron bundles
+        run: npm run typecheck
+
+      - name: Run automated test suite
+        run: npm test
+
+      - name: Package Windows NSIS Setup Installer and Portable EXE
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            Write-Host "WIN_CSC_LINK not set: building unsigned release artifacts (verified via SHA-256)."
+            Remove-Item Env:\CSC_LINK -ErrorAction SilentlyContinue
+            Remove-Item Env:\CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+          }
+          npx electron-builder --win nsis portable --x64 --publish never
+
+      - name: Generate SHA256SUMS.txt checksum manifest
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          $setup = "release/Realistic-Engine-Simulator-Setup-$version.exe"
+          $portable = "release/Realistic-Engine-Simulator-Portable-$version.exe"
+          foreach ($f in @($setup, $portable)) {
+            if (-not (Test-Path -LiteralPath $f)) {
+              throw "Expected release artifact missing: $f"
+            }
+          }
+          $lines = @()
+          foreach ($f in @($setup, $portable)) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower()
+            $name = Split-Path -Leaf $f
+            $lines += "$hash  $name"
+          }
+          $lines | Set-Content -LiteralPath "release/SHA256SUMS.txt" -Encoding ascii
+          Write-Host "=== SHA256SUMS.txt ==="
+          Get-Content "release/SHA256SUMS.txt"
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          $notesFile = "release/RELEASE_NOTES.md"
+          if (Test-Path -LiteralPath "CHANGELOG.md") {
+            $raw = Get-Content "CHANGELOG.md" -Raw
+            $pattern = "(?ms)^##\s+\[?v?$([regex]::Escape($version))\]?.*?\r?\n(.*?)(?=^##\s+|\z)"
+            $match = [regex]::Match($raw, $pattern)
+            if ($match.Success -and $match.Groups[1].Value.Trim().Length -gt 0) {
+              $body = $match.Groups[1].Value.Trim()
+            }
+          }
+          if (-not $body) {
+            $body = @"
+## Realistic Engine Simulator v$version
+
+### Downloads (Windows 10 / 11, x64)
+- **Installer:** ``Realistic-Engine-Simulator-Setup-$version.exe``
+- **Portable:** ``Realistic-Engine-Simulator-Portable-$version.exe``
+- **Checksums:** ``SHA256SUMS.txt``
+
+All release files are built automatically on GitHub Actions and verified by the built-in updater via HTTPS and SHA-256 checksums.
+"@
+          }
+          $body | Set-Content -LiteralPath $notesFile -Encoding UTF8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Realistic Engine Simulator ${{ steps.meta.outputs.tag }}
+          body_path: release/RELEASE_NOTES.md
+          draft: false
+          prerelease: false
+          make_latest: 'true'
+          files: |
+            release/Realistic-Engine-Simulator-Setup-${{ steps.meta.outputs.version }}.exe
+            release/Realistic-Engine-Simulator-Portable-${{ steps.meta.outputs.version }}.exe
+            release/SHA256SUMS.txt
