@@ -1,0 +1,29 @@
+{
+  "id": "muscle-v8-chambered",
+  "name": "Muscle V8 Chambered",
+  "description": "Classic long-tube headers with deep chambered mufflers and rich overrun burbles.",
+  "engineId": "muscle-v8-crossplane",
+  "tuning": {
+    "exhaustType": "chambered_muscle",
+    "headerType": "long_tube",
+    "exhaustValve": 0.94,
+    "mufflerLevel": 0.44,
+    "overrunPopLevel": 0.72,
+    "intakeType": "cold_air_cone",
+    "turboEnabled": false,
+    "turboSize": 0.55,
+    "targetBoostBar": 1,
+    "bovType": "atmospheric",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 690,
+    "revLimiterRpm": 6500,
+    "revLimiterType": "ignition_cut",
+    "displacementScale": 1,
+    "inertiaScale": 1,
+    "jakeBrakeEnabled": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

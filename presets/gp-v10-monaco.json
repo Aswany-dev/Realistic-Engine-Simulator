@@ -1,0 +1,29 @@
+{
+  "id": "gp-v10-monaco",
+  "name": "GP V10 Monaco Spec",
+  "description": "19,000 RPM short Inconel headers, velocity stacks, and featherweight race inertia.",
+  "engineId": "grand-prix-v10",
+  "tuning": {
+    "exhaustType": "straight_pipe",
+    "headerType": "inconel_f1",
+    "exhaustValve": 1,
+    "mufflerLevel": 0.02,
+    "overrunPopLevel": 0.25,
+    "intakeType": "velocity_stacks",
+    "turboEnabled": false,
+    "turboSize": 0.55,
+    "targetBoostBar": 1,
+    "bovType": "atmospheric",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 4200,
+    "revLimiterRpm": 19200,
+    "revLimiterType": "race_bounce",
+    "displacementScale": 1,
+    "inertiaScale": 0.85,
+    "jakeBrakeEnabled": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

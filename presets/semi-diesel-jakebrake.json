@@ -1,0 +1,29 @@
+{
+  "id": "semi-diesel-jakebrake",
+  "name": "Semi-Diesel Jake Brake",
+  "description": "Heavy 14.8L twin-stack VGT turbo diesel with high-boost pull and Jake brake engaged.",
+  "engineId": "semi-truck-diesel",
+  "tuning": {
+    "exhaustType": "diesel_stack",
+    "headerType": "cast_manifold",
+    "exhaustValve": 1,
+    "mufflerLevel": 0.22,
+    "overrunPopLevel": 0.05,
+    "intakeType": "stock_airbox",
+    "turboEnabled": true,
+    "turboSize": 0.88,
+    "targetBoostBar": 2.5,
+    "bovType": "recirc",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 600,
+    "revLimiterRpm": 2100,
+    "revLimiterType": "fuel_cut",
+    "displacementScale": 1,
+    "inertiaScale": 1,
+    "jakeBrakeEnabled": true
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

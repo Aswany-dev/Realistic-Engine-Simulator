@@ -1,0 +1,29 @@
+{
+  "id": "boxer4-uel-rumble",
+  "name": "Boxer-4 UEL Rumble",
+  "description": "Maximum unequal-length runner asymmetry paired with a sport cat-back and atmospheric BOV.",
+  "engineId": "boxer-four-turbo",
+  "tuning": {
+    "exhaustType": "sport_catback",
+    "headerType": "unequal_length",
+    "exhaustValve": 0.96,
+    "mufflerLevel": 0.3,
+    "overrunPopLevel": 0.78,
+    "intakeType": "cold_air_cone",
+    "turboEnabled": true,
+    "turboSize": 0.5,
+    "targetBoostBar": 1.4,
+    "bovType": "atmospheric",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 780,
+    "revLimiterRpm": 6800,
+    "revLimiterType": "fuel_cut",
+    "displacementScale": 1,
+    "inertiaScale": 1,
+    "jakeBrakeEnabled": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

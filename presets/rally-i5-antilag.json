@@ -1,0 +1,29 @@
+{
+  "id": "rally-i5-antilag",
+  "name": "Rally I5 Anti-Lag",
+  "description": "High-boost Group B inline-5 straight pipe with aggressive overrun detonations and surge flutter.",
+  "engineId": "rally-inline-5",
+  "tuning": {
+    "exhaustType": "straight_pipe",
+    "headerType": "equal_length",
+    "exhaustValve": 1,
+    "mufflerLevel": 0.05,
+    "overrunPopLevel": 1.15,
+    "intakeType": "cold_air_cone",
+    "turboEnabled": true,
+    "turboSize": 0.64,
+    "targetBoostBar": 1.9,
+    "bovType": "flutter_surge",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 900,
+    "revLimiterRpm": 7500,
+    "revLimiterType": "ignition_cut",
+    "displacementScale": 1,
+    "inertiaScale": 1,
+    "jakeBrakeEnabled": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

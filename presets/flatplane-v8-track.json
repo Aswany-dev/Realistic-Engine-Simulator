@@ -1,0 +1,29 @@
+{
+  "id": "flatplane-v8-track",
+  "name": "Flat-plane V8 Track",
+  "description": "Open titanium race exhaust, equal-length headers, ITBs, and rapid bounce limiter.",
+  "engineId": "flat-plane-v8",
+  "tuning": {
+    "exhaustType": "titanium_race",
+    "headerType": "inconel_f1",
+    "exhaustValve": 1,
+    "mufflerLevel": 0.14,
+    "overrunPopLevel": 0.58,
+    "intakeType": "itb_trumpets",
+    "turboEnabled": false,
+    "turboSize": 0.55,
+    "targetBoostBar": 1,
+    "bovType": "atmospheric",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 1050,
+    "revLimiterRpm": 9200,
+    "revLimiterType": "race_bounce",
+    "displacementScale": 1,
+    "inertiaScale": 1,
+    "jakeBrakeEnabled": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

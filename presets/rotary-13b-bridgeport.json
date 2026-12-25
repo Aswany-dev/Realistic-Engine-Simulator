@@ -1,0 +1,29 @@
+{
+  "id": "rotary-13b-bridgeport",
+  "name": "13B Bridgeport",
+  "description": "Lumpy peripheral-overlap twin-rotor with straight-pipe resonance and crisp lift-off pops.",
+  "engineId": "twin-rotor-rotary",
+  "tuning": {
+    "exhaustType": "straight_pipe",
+    "headerType": "equal_length",
+    "exhaustValve": 1,
+    "mufflerLevel": 0.08,
+    "overrunPopLevel": 1.05,
+    "intakeType": "cold_air_cone",
+    "turboEnabled": true,
+    "turboSize": 0.48,
+    "targetBoostBar": 1,
+    "bovType": "atmospheric",
+    "superchargerEnabled": false,
+    "superchargerType": "twin_screw",
+    "pulleyRatio": 2.6,
+    "superchargerWhine": 0.6,
+    "idleRpm": 1220,
+    "revLimiterRpm": 9400,
+    "revLimiterType": "ignition_cut",
+    "displacementScale": 1,
+    "inertiaScale": 1,
+    "jakeBrakeEnabled": false
+  },
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}
