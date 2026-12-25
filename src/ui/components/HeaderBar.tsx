@@ -17,7 +17,7 @@ const TABS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'library', label: 'Engine Library (20)' },
   { id: 'tuning', label: 'Acoustic Tuning' },
   { id: 'presets', label: 'Presets' },
-  { id: 'settings', label: 'Audio & Device' },
+  { id: 'settings', label: 'Settings & Updates' },
 ];
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({

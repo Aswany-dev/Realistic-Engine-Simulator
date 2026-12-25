@@ -342,6 +342,9 @@ export interface AppSettings {
   speedUnit: 'kmh' | 'mph';
   powerUnit: 'hp' | 'kw';
   dspSampleMix: number;
+  autoCheckUpdates: boolean;
+  lastUpdateCheckAt: string | null;
+  postponedVersion: string | null;
 }
 
 export interface SampleZoneMeta {

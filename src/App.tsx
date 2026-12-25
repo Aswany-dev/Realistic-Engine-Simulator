@@ -22,7 +22,10 @@ import { EngineLibraryView } from './ui/components/EngineLibraryView';
 import { SoundCustomizationView } from './ui/components/SoundCustomizationView';
 import { PresetsView } from './ui/components/PresetsView';
 import { AudioSettingsView } from './ui/components/AudioSettingsView';
+import { UpdateModal } from './ui/components/UpdateModal';
 import { computeBankRunnerDelayMs } from './exhaust/ExhaustModel';
+import { RendererUpdateClient, createInitialUpdateState } from './updater/WebUpdateClient';
+import type { UpdateStateSnapshot } from './shared/updateTypes';
 
 const presetManager = new PresetManager();
 const settingsManager = new SettingsManager();
@@ -38,10 +41,72 @@ export const App: React.FC = () => {
   const [presets, setPresets] = useState<PresetData[]>(() => presetManager.getAllPresets());
   const [analyzerMode, setAnalyzerMode] = useState<'dual' | 'wave' | 'fft'>('dual');
   const [sampleZones, setSampleZones] = useState<SampleZoneMeta[]>([]);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+
+  const updateClientRef = useRef<RendererUpdateClient | null>(null);
+  if (!updateClientRef.current) {
+    updateClientRef.current = new RendererUpdateClient(
+      settings.autoCheckUpdates,
+      settings.lastUpdateCheckAt,
+      settings.postponedVersion
+    );
+  }
+  const [updateState, setUpdateState] = useState<UpdateStateSnapshot>(() =>
+    createInitialUpdateState(
+      settings.autoCheckUpdates,
+      settings.lastUpdateCheckAt,
+      settings.postponedVersion
+    )
+  );
 
   const simLoopRef = useRef<SimulationLoop | null>(null);
   const liveStateRef = useRef<SimulationState>(null as unknown as SimulationState);
   const [uiState, setUiState] = useState<SimulationState | null>(null);
+
+  useEffect(() => {
+    const client = updateClientRef.current!;
+    const unsubscribe = client.subscribe((next) => {
+      setUpdateState(next);
+      setSettings((prev) => {
+        if (
+          prev.lastUpdateCheckAt === next.lastCheckedAt &&
+          prev.postponedVersion === next.postponedVersion &&
+          prev.autoCheckUpdates === next.autoCheckOnStartup
+        ) {
+          return prev;
+        }
+        const merged: AppSettings = {
+          ...prev,
+          lastUpdateCheckAt: next.lastCheckedAt,
+          postponedVersion: next.postponedVersion,
+          autoCheckUpdates: next.autoCheckOnStartup,
+        };
+        settingsManager.save(merged);
+        return merged;
+      });
+    });
+
+    const unsubModal = window.desktopUpdater?.onOpenModal?.(() => {
+      setUpdateModalOpen(true);
+    });
+
+    void client.getState();
+
+    let startupTimer: number | undefined;
+    if (!client.isDesktop && settings.autoCheckUpdates) {
+      startupTimer = window.setTimeout(() => {
+        void client.checkForUpdates({ silent: true });
+      }, 3000);
+    }
+
+    return () => {
+      unsubscribe();
+      unsubModal?.();
+      if (startupTimer !== undefined) window.clearTimeout(startupTimer);
+    };
+    // Initialize updater subscription once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const loop = new SimulationLoop(initialEngine, initialTuning, (next) => {
@@ -174,6 +239,61 @@ export const App: React.FC = () => {
         onChangeVolume={(v) => applySettings({ ...settings, masterVolume: v })}
         provenance={diagnostics.provenance}
       />
+
+      {updateState.postUpdateReport && (
+        <div className={`update-banner ${updateState.postUpdateReport.status}`} role="status">
+          <span>
+            <strong>
+              {updateState.postUpdateReport.status === 'success' ? 'Update Complete:' : 'Update Issue:'}
+            </strong>{' '}
+            {updateState.postUpdateReport.message}
+          </span>
+          <button
+            type="button"
+            className="btn-small"
+            onClick={() => void updateClientRef.current?.consumePostUpdateReport()}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {updateState.status === 'available' &&
+        updateState.latestRelease &&
+        updateState.postponedVersion !== updateState.latestRelease.version && (
+          <div className="update-banner" role="status">
+            <span>
+              <strong>Update available:</strong> Realistic Engine Simulator{' '}
+              <span className="tabular">v{updateState.latestRelease.version}</span> is ready (installed{' '}
+              <span className="tabular">v{updateState.currentVersion}</span>).
+            </span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-small primary"
+                onClick={() => setUpdateModalOpen(true)}
+              >
+                Update Now
+              </button>
+              <button
+                type="button"
+                className="btn-small"
+                onClick={() => setUpdateModalOpen(true)}
+              >
+                Release Notes
+              </button>
+              <button
+                type="button"
+                className="btn-small"
+                onClick={() =>
+                  void updateClientRef.current?.postponeUpdate(updateState.latestRelease!.version)
+                }
+              >
+                Postpone
+              </button>
+            </div>
+          </div>
+        )}
 
       {activeTab === 'dashboard' && (
         <main className="dashboard-layout">
@@ -384,12 +504,35 @@ export const App: React.FC = () => {
           settings={settings}
           diagnostics={diagnostics}
           sampleZones={sampleZones}
+          updateState={updateState}
           onUpdateSettings={applySettings}
           onAddSampleFile={handleAddSampleFile}
           onRemoveSampleZone={handleRemoveSampleZone}
           onEnsureAudio={() => loop.audio.ensureInitialized(selectedEngine, tuning)}
+          onCheckForUpdates={() => void updateClientRef.current?.checkForUpdates({ silent: false })}
+          onOpenUpdateModal={() => setUpdateModalOpen(true)}
+          onToggleAutoCheckUpdates={(enabled) => void updateClientRef.current?.setAutoCheck(enabled)}
+          onOpenReleasesPage={(url) => void updateClientRef.current?.openReleasePage(url)}
         />
       )}
+
+      <UpdateModal
+        open={updateModalOpen}
+        updateState={updateState}
+        onClose={() => setUpdateModalOpen(false)}
+        onPostpone={() => {
+          if (updateState.latestRelease) {
+            void updateClientRef.current?.postponeUpdate(updateState.latestRelease.version);
+          }
+          setUpdateModalOpen(false);
+        }}
+        onStartDownload={() => void updateClientRef.current?.downloadUpdate()}
+        onPauseDownload={() => void updateClientRef.current?.pauseDownload()}
+        onResumeDownload={() => void updateClientRef.current?.resumeDownload()}
+        onCancelDownload={() => void updateClientRef.current?.cancelDownload()}
+        onInstallNow={() => void updateClientRef.current?.installUpdate()}
+        onOpenReleasePage={(url) => void updateClientRef.current?.openReleasePage(url)}
+      />
 
       <footer className="app-footer">
         <span>

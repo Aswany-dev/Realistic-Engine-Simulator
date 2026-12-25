@@ -7,24 +7,37 @@ import type {
 } from '../../types/engine';
 import { ACOUSTIC_ENVIRONMENTS } from '../../audio/AudioEffects';
 
+import type { UpdateStateSnapshot } from '../../shared/updateTypes';
+import { UpdateSettingsSection } from './UpdateSettingsSection';
+
 interface AudioSettingsViewProps {
   settings: AppSettings;
   diagnostics: AudioDiagnostics;
   sampleZones: SampleZoneMeta[];
+  updateState: UpdateStateSnapshot;
   onUpdateSettings: (next: AppSettings) => void;
   onAddSampleFile: (file: File, rpm: number, onLoad: boolean) => Promise<void>;
   onRemoveSampleZone: (id: string) => void;
   onEnsureAudio: () => Promise<void>;
+  onCheckForUpdates: () => void;
+  onOpenUpdateModal: () => void;
+  onToggleAutoCheckUpdates: (enabled: boolean) => void;
+  onOpenReleasesPage: (url?: string) => void;
 }
 
 export const AudioSettingsView: React.FC<AudioSettingsViewProps> = ({
   settings,
   diagnostics,
   sampleZones,
+  updateState,
   onUpdateSettings,
   onAddSampleFile,
   onRemoveSampleZone,
   onEnsureAudio,
+  onCheckForUpdates,
+  onOpenUpdateModal,
+  onToggleAutoCheckUpdates,
+  onOpenReleasesPage,
 }) => {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [sampleRpm, setSampleRpm] = useState(2500);
@@ -59,6 +72,14 @@ export const AudioSettingsView: React.FC<AudioSettingsViewProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <UpdateSettingsSection
+        updateState={updateState}
+        onCheckForUpdates={onCheckForUpdates}
+        onOpenUpdateModal={onOpenUpdateModal}
+        onToggleAutoCheck={onToggleAutoCheckUpdates}
+        onOpenReleasesPage={onOpenReleasesPage}
+      />
+
       {/* Environment & Master */}
       <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="panel-header" style={{ marginBottom: 0 }}>

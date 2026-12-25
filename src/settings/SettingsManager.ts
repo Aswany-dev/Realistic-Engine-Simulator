@@ -9,6 +9,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   speedUnit: 'kmh',
   powerUnit: 'hp',
   dspSampleMix: 0.0,
+  autoCheckUpdates: true,
+  lastUpdateCheckAt: null,
+  postponedVersion: null,
 };
 
 export class SettingsManager {
@@ -32,6 +35,14 @@ export class SettingsManager {
           typeof parsed.dspSampleMix === 'number'
             ? Math.max(0, Math.min(1, parsed.dspSampleMix))
             : DEFAULT_SETTINGS.dspSampleMix,
+        autoCheckUpdates:
+          typeof parsed.autoCheckUpdates === 'boolean'
+            ? parsed.autoCheckUpdates
+            : DEFAULT_SETTINGS.autoCheckUpdates,
+        lastUpdateCheckAt:
+          typeof parsed.lastUpdateCheckAt === 'string' ? parsed.lastUpdateCheckAt : null,
+        postponedVersion:
+          typeof parsed.postponedVersion === 'string' ? parsed.postponedVersion : null,
       };
     } catch {
       return { ...DEFAULT_SETTINGS };
