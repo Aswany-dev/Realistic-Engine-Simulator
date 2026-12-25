@@ -113,16 +113,16 @@ jobs:
             }
           }
           if (-not $body) {
-            $body = @"
-## Realistic Engine Simulator v$version
-
-### Downloads (Windows 10 / 11, x64)
-- **Installer:** ``Realistic-Engine-Simulator-Setup-$version.exe``
-- **Portable:** ``Realistic-Engine-Simulator-Portable-$version.exe``
-- **Checksums:** ``SHA256SUMS.txt``
-
-All release files are built automatically on GitHub Actions and verified by the built-in updater via HTTPS and SHA-256 checksums.
-"@
+            $body = @(
+              "## Realistic Engine Simulator v$version"
+              ""
+              "### Downloads (Windows 10 / 11, x64)"
+              "- **Installer:** ``Realistic-Engine-Simulator-Setup-$version.exe``"
+              "- **Portable:** ``Realistic-Engine-Simulator-Portable-$version.exe``"
+              "- **Checksums:** ``SHA256SUMS.txt``"
+              ""
+              "All release files are built automatically on GitHub Actions and verified by the built-in updater via HTTPS and SHA-256 checksums."
+            ) -join "`n"
           }
           $body | Set-Content -LiteralPath $notesFile -Encoding UTF8
 
