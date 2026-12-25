@@ -2,6 +2,15 @@
 
 All notable releases of **Realistic Engine Simulator** follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.0] - 2026-12-25
+
+### Realistic Audio Engine & Cold-Start Overhaul
+- **Physical Blowdown Pressure Synthesis**: Removed artificial sine-chirp drum oscillators and continuous sine buzzer harmonics. Exhaust note now emerges organically from asymmetric valve-blowdown pressure pulses, negative scavenging troughs, and pressure-modulated pink/brown turbulent gas-jet noise.
+- **True Per-Cylinder Scatter-Write Runner Delays**: Every cylinder now injects combustion pulses into its bank collector at its exact physical primary runner delay offset (`runnerLengthM`), bringing authentic multi-runner phase interference to Boxer-4 UEL, Cross-plane V8, and Equal-Length headers.
+- **Staggered Open-Pipe Waveguides & Dynamic Filtering**: Replaced sterile metallic comb ringing with damped staggered dual-tap waveguides (`0.58×` mid-pipe + inverted `1.0×` open-tailpipe rarefaction) and dynamic load-/throttle-/flare-coupled exhaust low-pass filtering.
+- **Authentic 4-Stage Cold Start & Shutoff**: Added a dedicated **Cold Start (`C`)** button and live phase indicator (`PRIME` → `CRANKING` → `COLD BARK` → `COLD IDLE` → `WARM` → `SHUTOFF`). Includes key-on relay click + fuel pump prime hum, Bendix solenoid clack, brushed-DC starter pinion whine modulated by real compression-stroke torque drag, unfired compression air-chugs, early sputtering catches, explosive retarded-timing cold-start bark flare (no RPM teleportation!), organic idle-air hunting, and compression-pulsed shutoff spin-down.
+- **Organic Intake, Mechanical & Forced Induction**: Added crank-synchronized intake valve suction pulses with throttle-stab roar (`BWAAAH!`), subtle valvetrain/injector tick sheen, turbulent airflow turbo whistle with jittered shimmer & decaying BOV/flutter surge, multi-harmonic filtered helical supercharger whine, and warmed multi-sample room impulse responses.
+
 ## [1.0.0] - 2026-12-25
 
 ### Highlights

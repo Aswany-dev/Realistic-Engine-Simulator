@@ -236,4 +236,92 @@ describe('48 kHz Offline DSP Acoustic Verification', () => {
     const hiTurbo = probeBandEnergy(tOut.left, 4500, 10500, 28);
     expect(hiTurbo).toBeGreaterThan(hiNa * 1.25);
   });
+
+  it('produces measurably louder, brighter exhaust roar on WOT than closed-throttle idle', () => {
+    const v8 = getEngineById('muscle-v8-crossplane');
+    const tuning = createDefaultTuning(v8);
+    const idleOut = renderEngine(v8, tuning, { durationS: 0.5, rpm: 740, throttle: 0.0 });
+    const wotOut = renderEngine(v8, tuning, { durationS: 0.5, rpm: 4800, throttle: 1.0 });
+
+    expect(wotOut.rms).toBeGreaterThan(idleOut.rms * 1.25);
+    const idleHi = probeBandEnergy(idleOut.left, 900, 3500, 20);
+    const wotHi = probeBandEnergy(wotOut.left, 900, 3500, 20);
+    expect(wotHi).toBeGreaterThan(idleHi * 1.5);
+  });
+
+  it('creates measurable acoustic difference between Boxer-4 UEL and EL scatter-write primary runners', () => {
+    const boxer = getEngineById('boxer-four-turbo');
+    const base = createDefaultTuning(boxer);
+    const uel = renderEngine(boxer, { ...base, headerType: 'unequal_length' }, { durationS: 0.5, rpm: 2200, throttle: 0.65 });
+    const el = renderEngine(boxer, { ...base, headerType: 'equal_length' }, { durationS: 0.5, rpm: 2200, throttle: 0.65 });
+
+    let diffSq = 0;
+    const start = Math.floor(uel.left.length * 0.3);
+    for (let i = start; i < uel.left.length; i++) {
+      const d = uel.left[i] - el.left[i];
+      diffSq += d * d;
+    }
+    const diffRms = Math.sqrt(diffSq / (uel.left.length - start));
+    expect(diffRms).toBeGreaterThan(0.05);
+  });
+
+  it('renders an audible, bounded cold-start sequence from key-on prime through cranking into catch flare', () => {
+    const v8 = getEngineById('muscle-v8-crossplane');
+    const tuning = createDefaultTuning(v8);
+    const kernel = new EngineSynthKernel(SR, v8, tuning);
+    const tmpL = new Float32Array(BLOCK);
+    const tmpR = new Float32Array(BLOCK);
+
+    const measurePhase = (durationS: number, update: (t: number) => void): { rms: number; peak: number; bad: boolean } => {
+      const blocks = Math.floor((durationS * SR) / BLOCK);
+      let sumSq = 0;
+      let peak = 0;
+      let bad = false;
+      for (let b = 0; b < blocks; b++) {
+        update((b * BLOCK) / SR);
+        kernel.processBlock(tmpL, tmpR, BLOCK);
+        for (let i = 0; i < BLOCK; i++) {
+          const l = tmpL[i];
+          const r = tmpR[i];
+          if (!Number.isFinite(l) || !Number.isFinite(r)) bad = true;
+          sumSq += 0.5 * (l * l + r * r);
+          const a = Math.max(Math.abs(l), Math.abs(r));
+          if (a > peak) peak = a;
+        }
+      }
+      return { rms: Math.sqrt(sumSq / (blocks * BLOCK)), peak, bad };
+    };
+
+    const crank = measurePhase(1.0, (t) => {
+      kernel.setRuntimeParams({
+        ignitionState: 1,
+        rpm: 195 + 45 * Math.sin(t * 28),
+        throttle: 0,
+        load: 0.25,
+        crankProgress: t,
+        warmupFactor: 0,
+        startupFlare: 0,
+        exhaustTempC: 24,
+      });
+    });
+
+    const flare = measurePhase(0.65, () => {
+      kernel.setRuntimeParams({
+        ignitionState: 2,
+        rpm: 1550,
+        throttle: 0.12,
+        load: 0.55,
+        crankProgress: 1,
+        warmupFactor: 0.05,
+        startupFlare: 0.92,
+        exhaustTempC: 210,
+      });
+    });
+
+    expect(crank.bad).toBe(false);
+    expect(flare.bad).toBe(false);
+    expect(crank.rms).toBeGreaterThan(0.01);
+    expect(flare.rms).toBeGreaterThan(crank.rms * 1.15);
+    expect(flare.peak).toBeLessThanOrEqual(1.0);
+  });
 });

@@ -5,6 +5,7 @@ interface ControlConsoleProps {
   spec: EngineSpec;
   state: SimulationState;
   onToggleIgnition: () => void;
+  onColdStart: () => void;
   onShiftUp: () => void;
   onShiftDown: () => void;
   onToggleAutoTrans: () => void;
@@ -20,6 +21,7 @@ export const ControlConsole: React.FC<ControlConsoleProps> = ({
   spec,
   state,
   onToggleIgnition,
+  onColdStart,
   onShiftUp,
   onShiftDown,
   onToggleAutoTrans,
@@ -48,6 +50,17 @@ export const ControlConsole: React.FC<ControlConsoleProps> = ({
         >
           <span>{isRunning ? 'Engine Running' : isCranking ? 'Cranking...' : 'Start Ignition'}</span>
           <span className="keycap">E</span>
+        </button>
+
+        <button
+          id="btn-cold-start"
+          type="button"
+          className={`console-btn ${state.coldStartStage === 'PRIME' || state.coldStartStage === 'CRANKING' || state.coldStartStage === 'CATCH_FLARE' ? 'amber-on' : ''}`}
+          onClick={onColdStart}
+          title="Reset to 20°C and replay full cold start crank + bark flare (C)"
+        >
+          <span>Cold Start</span>
+          <span className="keycap">C</span>
         </button>
 
         <button

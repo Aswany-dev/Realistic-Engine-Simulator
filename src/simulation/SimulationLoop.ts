@@ -36,6 +36,9 @@ export class SimulationLoop {
       onToggleIgnition: () => {
         void this.toggleIgnition();
       },
+      onColdStart: () => {
+        void this.triggerColdStart();
+      },
       onToggleAutoTrans: () => this.toggleAutoTransmission(),
       onToggleTractionControl: () => this.toggleTractionControl(),
       onToggleAutoDrive: () => this.toggleAutoDrive(),
@@ -104,6 +107,7 @@ export class SimulationLoop {
       this.state.rpm = this.tuning.idleRpm;
       this.state.engineTempC = spec.operatingTempC * 0.72;
       this.state.warmupFactor = 0.7;
+      this.state.coldStartStage = 'WARM';
     }
     this.audio.reconfigureEngine(this.spec, this.tuning, true);
     this.onUiTick({ ...this.state });
@@ -120,6 +124,13 @@ export class SimulationLoop {
     await this.audio.ensureInitialized(this.spec, this.tuning);
     this.audio.reconfigureEngine(this.spec, this.tuning, false);
     this.physics.toggleIgnition(this.spec, this.state);
+    this.onUiTick({ ...this.state });
+  }
+
+  async triggerColdStart(): Promise<void> {
+    await this.audio.ensureInitialized(this.spec, this.tuning);
+    this.audio.reconfigureEngine(this.spec, this.tuning, true);
+    this.physics.triggerColdStart(this.spec, this.state);
     this.onUiTick({ ...this.state });
   }
 

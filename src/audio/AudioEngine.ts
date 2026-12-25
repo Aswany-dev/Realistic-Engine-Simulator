@@ -186,6 +186,9 @@ export class AudioEngine {
         shiftCutActive: state.shiftCutTimerS > 0,
         jakeBrakeActive: state.jakeBrakeActive,
         exhaustTempC: state.exhaustTempC,
+        startupFlare: state.startupFlare,
+        crankProgress: state.crankProgress,
+        isShuttingDown: state.coldStartStage === 'SHUTOFF',
       },
     });
 

@@ -133,17 +133,18 @@
     const openFactor = clamp(tuning.exhaustValve * 0.65 + (1 - tuning.mufflerLevel) * 0.55, 0.08, 1.25);
     const bankCrossMix = clamp(spec.acoustics.bankCrossMix + ex.crossBias + hd.crossMix, 0, 0.98);
     const pipeLengthM = clamp(spec.acoustics.pipeLengthM * hd.lenScale * (0.85 + 0.3 * tuning.displacementScale), 0.35, 4.2);
-    const rawFeedback = spec.acoustics.waveguideFeedback * ex.feedbackMult * (0.78 + 0.24 * openFactor);
-    const waveguideFeedback = clamp(rawFeedback, 0.12, 0.84);
+    const isTwoStrokeChamber = spec.cycleDeg === 360 && !spec.isRotary;
+    const rawFeedback = isTwoStrokeChamber ? spec.acoustics.waveguideFeedback * ex.feedbackMult * (0.86 + 0.16 * openFactor) : spec.acoustics.waveguideFeedback * ex.feedbackMult * (0.48 + 0.16 * openFactor);
+    const waveguideFeedback = isTwoStrokeChamber ? clamp(rawFeedback, 0.42, 0.82) : clamp(rawFeedback, 0.14, 0.44);
     const waveguideDamping = clamp(
-      spec.acoustics.waveguideDamping + ex.dampingDelta + tuning.mufflerLevel * 0.24 - tuning.exhaustValve * 0.12,
-      0.12,
-      0.88
+      spec.acoustics.waveguideDamping + ex.dampingDelta + tuning.mufflerLevel * 0.24 - tuning.exhaustValve * 0.1 + (isTwoStrokeChamber ? -0.04 : 0.1),
+      0.16,
+      0.9
     );
     const lowpassCutoffHz = clamp(
-      ex.lowpassHz * (0.42 + 0.72 * openFactor) * (tuning.exhaustType === "stock_touring" ? 0.92 : 1.05),
-      1100,
-      14500
+      ex.lowpassHz * (0.36 + 0.78 * openFactor) * (tuning.exhaustType === "stock_touring" ? 0.88 : 1.05),
+      950,
+      14800
     );
     const chamberFreqHz = clamp(ex.chamberFreqHz / Math.sqrt(tuning.displacementScale), 55, 2600);
     const chamberQ = clamp(ex.chamberQ * (tuning.exhaustType === "expansion_chamber" ? 1.05 : 0.75 + 0.4 * tuning.mufflerLevel), 0.8, 7.2);
@@ -180,9 +181,11 @@
   }
 
   // src/audio/dsp/EngineSynthKernel.ts
-  var MAX_VOICES = 32;
-  var RUNNER_BUF_SIZE = 1024;
+  var MAX_VOICES = 48;
+  var RUNNER_BUF_SIZE = 2048;
+  var RUNNER_MASK = RUNNER_BUF_SIZE - 1;
   var PIPE_BUF_SIZE = 4096;
+  var PIPE_MASK = PIPE_BUF_SIZE - 1;
   var TWO_PI = Math.PI * 2;
   function clamp2(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -200,11 +203,11 @@
       this.z2 = 0;
     }
     setPeaking(sampleRate2, freqHz, q, gainDb) {
-      const fc = clamp2(freqHz, 25, sampleRate2 * 0.44);
+      const fc = clamp2(freqHz, 28, sampleRate2 * 0.44);
       const A = Math.pow(10, gainDb / 40);
       const w0 = TWO_PI * fc / sampleRate2;
       const cosW0 = Math.cos(w0);
-      const alpha = Math.sin(w0) / (2 * Math.max(0.2, q));
+      const alpha = Math.sin(w0) / (2 * Math.max(0.25, q));
       const a0 = 1 + alpha / A;
       this.b0 = (1 + alpha * A) / a0;
       this.b1 = -2 * cosW0 / a0;
@@ -216,7 +219,7 @@
       const fc = clamp2(freqHz, 35, sampleRate2 * 0.44);
       const w0 = TWO_PI * fc / sampleRate2;
       const cosW0 = Math.cos(w0);
-      const alpha = Math.sin(w0) / (2 * Math.max(0.2, q));
+      const alpha = Math.sin(w0) / (2 * Math.max(0.25, q));
       const a0 = 1 + alpha;
       this.b0 = alpha / a0;
       this.b1 = 0;
@@ -225,13 +228,25 @@
       this.a2 = (1 - alpha) / a0;
     }
     setLowpass(sampleRate2, freqHz, q = 0.707) {
-      const fc = clamp2(freqHz, 80, sampleRate2 * 0.45);
+      const fc = clamp2(freqHz, 70, sampleRate2 * 0.45);
       const w0 = TWO_PI * fc / sampleRate2;
       const cosW0 = Math.cos(w0);
-      const alpha = Math.sin(w0) / (2 * Math.max(0.2, q));
+      const alpha = Math.sin(w0) / (2 * Math.max(0.25, q));
       const a0 = 1 + alpha;
       this.b0 = (1 - cosW0) * 0.5 / a0;
       this.b1 = (1 - cosW0) / a0;
+      this.b2 = this.b0;
+      this.a1 = -2 * cosW0 / a0;
+      this.a2 = (1 - alpha) / a0;
+    }
+    setHighpass(sampleRate2, freqHz, q = 0.707) {
+      const fc = clamp2(freqHz, 25, sampleRate2 * 0.42);
+      const w0 = TWO_PI * fc / sampleRate2;
+      const cosW0 = Math.cos(w0);
+      const alpha = Math.sin(w0) / (2 * Math.max(0.25, q));
+      const a0 = 1 + alpha;
+      this.b0 = (1 + cosW0) * 0.5 / a0;
+      this.b1 = -(1 + cosW0) / a0;
       this.b2 = this.b0;
       this.a1 = -2 * cosW0 / a0;
       this.a2 = (1 - alpha) / a0;
@@ -248,9 +263,14 @@
     spec;
     tuning;
     exhaust;
-    // Deterministic PRNG (xorshift32) for noise & cycle-to-cycle combustion variability
+    // Deterministic PRNG (xorshift32)
     rngState = 2654435769;
-    // Smoothed runtime state (eliminates zipper noise)
+    // Pink/brown noise filter states for organic turbulent exhaust & intake gas flow
+    pinkB0 = 0;
+    pinkB1 = 0;
+    pinkB2 = 0;
+    brownState = 0;
+    // Smoothed runtime parameters (eliminates zipper noise)
     sRpm = 0;
     sThrottle = 0;
     sLoad = 0;
@@ -258,19 +278,39 @@
     sTurboSpool = 0;
     sScLoad = 0;
     sBov = 0;
+    sFlare = 0;
     sActiveGain = 0;
+    prevThrottleSmoothed = 0;
+    stabBoostEnv = 0;
     crankAngleDeg = 0;
     cycleCount = 0;
     lopePhase = 0;
+    wanderPhase = 0;
+    // Cold-start & shutoff event state
+    prevIgnitionState = 0;
+    solenoidEnv = 0;
+    relayClickEnv = 0;
+    fuelPumpPhase = 0;
+    fuelPumpTimerS = 0;
     starterPhase = 0;
+    starterRingPhase = 0;
+    shutoffThumpEnv = 0;
+    // Forced induction / aero / mechanical phases
     scPhase = 0;
     scPhase2 = 0;
+    scPhase3 = 0;
     turboPhase = 0;
+    turboJitterPhase = 0;
     fanPhase = 0;
     propPhase = 0;
     jakeTimerS = 0;
     revCutCounter = 0;
     popCooldownS = 0;
+    flarePopCooldownS = 0;
+    valveTickEnv = 0;
+    intakePulseEnv = 0;
+    lastFilterUpdateRpm = -1;
+    lastFilterUpdateLoad = -1;
     // Preallocated firing-event table (flat arrays for zero GC)
     eventCount = 0;
     eventAngles = new Float32Array(24);
@@ -278,7 +318,7 @@
     eventDelaysSamples = new Int32Array(24);
     eventVolumes = new Float32Array(24);
     avgRunnerLengthM = 0.55;
-    // Preallocated combustion voice pool (max 32 active cylinder blowdown pulses)
+    // Preallocated combustion blowdown pulse pool (zero sine oscillator pitch!)
     vActive = new Uint8Array(MAX_VOICES);
     vBank = new Uint8Array(MAX_VOICES);
     vAge = new Float32Array(MAX_VOICES);
@@ -287,28 +327,33 @@
     vTailS = new Float32Array(MAX_VOICES);
     vAmp = new Float32Array(MAX_VOICES);
     vDelaySamples = new Int32Array(MAX_VOICES);
-    vPhase = new Float32Array(MAX_VOICES);
-    vFreq = new Float32Array(MAX_VOICES);
+    vGasNoiseScale = new Float32Array(MAX_VOICES);
     vKnock = new Float32Array(MAX_VOICES);
-    vPitchDrop = new Float32Array(MAX_VOICES);
-    // Overrun pop / backfire voice pool (8 slots)
-    pActive = new Uint8Array(8);
-    pAge = new Float32Array(8);
-    pDecayS = new Float32Array(8);
-    pAmp = new Float32Array(8);
-    pBank = new Uint8Array(8);
-    // Per-bank runner propagation delay buffers (physical UEL vs EL!)
+    vColdBark = new Float32Array(MAX_VOICES);
+    vIsUnfired = new Uint8Array(MAX_VOICES);
+    vIsJake = new Uint8Array(MAX_VOICES);
+    // Overrun pop / backfire / cold-bark crackle pool
+    pActive = new Uint8Array(12);
+    pAge = new Float32Array(12);
+    pDecayS = new Float32Array(12);
+    pAmp = new Float32Array(12);
+    pBank = new Uint8Array(12);
+    pBright = new Float32Array(12);
+    // Per-bank scatter-write primary runner propagation delay buffers (TRUE per-cylinder lengths!)
     runnerBufL = new Float32Array(RUNNER_BUF_SIZE);
     runnerBufR = new Float32Array(RUNNER_BUF_SIZE);
     runnerIdx = 0;
-    // Dual exhaust waveguide feedback delay lines
+    // Dual staggered exhaust waveguides (0.58x positive + 1.0x inverted open-tailpipe reflection)
     pipeBufL = new Float32Array(PIPE_BUF_SIZE);
     pipeBufR = new Float32Array(PIPE_BUF_SIZE);
     pipeIdx = 0;
     pipeDampL = 0;
     pipeDampR = 0;
-    pipeDelaySamples = 180;
-    // Per-bank 3-band formant filter bank + chamber resonator + muffler LPF
+    pipeDelayPrimary = 180;
+    pipeDelaySecondary = 104;
+    // Per-bank acoustic formant filters + exhaust chamber + dynamic muffler LPF + body HPF
+    hpL = new BiquadFilter();
+    hpR = new BiquadFilter();
     fL0 = new BiquadFilter();
     fL1 = new BiquadFilter();
     fL2 = new BiquadFilter();
@@ -319,20 +364,25 @@
     chR = new BiquadFilter();
     lpL = new BiquadFilter();
     lpR = new BiquadFilter();
-    // Intake, turbo, diesel knock, and prop aero filters
+    // Intake, mechanical, starter, turbo, supercharger, prop, pop filters
     intakeFilter = new BiquadFilter();
+    intakeBodyFilter = new BiquadFilter();
     knockFilter = new BiquadFilter();
+    mechFilter = new BiquadFilter();
+    starterFilter = new BiquadFilter();
+    solenoidFilter = new BiquadFilter();
     turboFilter = new BiquadFilter();
     bovFilter = new BiquadFilter();
+    scFilter = new BiquadFilter();
     propFilter = new BiquadFilter();
     popFilter = new BiquadFilter();
-    // DC blocker state (18 Hz high-pass)
+    flareBarkFilter = new BiquadFilter();
+    // DC blocker state (18 Hz)
     dcPrevInL = 0;
     dcPrevOutL = 0;
     dcPrevInR = 0;
     dcPrevOutR = 0;
     dcCoeff = 0.997;
-    // Live target runtime parameters
     params = {
       rpm: 0,
       throttle: 0,
@@ -341,12 +391,15 @@
       turboSpool: 0,
       bovEvent: 0,
       superchargerLoad: 0,
-      warmupFactor: 0.2,
+      warmupFactor: 0,
       ignitionState: 0,
       revLimiterActive: false,
       shiftCutActive: false,
       jakeBrakeActive: false,
-      exhaustTempC: 300
+      exhaustTempC: 24,
+      startupFlare: 0,
+      crankProgress: 0,
+      isShuttingDown: false
     };
     constructor(sampleRate2, spec, tuning) {
       this.sampleRate = Math.max(8e3, sampleRate2);
@@ -364,6 +417,19 @@
       this.rngState = x >>> 0;
       return this.rngState / 4294967295 * 2 - 1;
     }
+    /** Fast Paul Kellet pink noise approximation (warm natural gas turbulence spectrum). */
+    nextPinkNoise() {
+      const w = this.rand();
+      this.pinkB0 = 0.99765 * this.pinkB0 + w * 0.099046;
+      this.pinkB1 = 0.963 * this.pinkB1 + w * 0.2965164;
+      this.pinkB2 = 0.57 * this.pinkB2 + w * 1.0526913;
+      const p = this.pinkB0 + this.pinkB1 + this.pinkB2 + w * 0.1848;
+      return clamp2(p * 0.28, -1.4, 1.4);
+    }
+    nextBrownNoise() {
+      this.brownState = clamp2(this.brownState * 0.982 + this.rand() * 0.18, -1.2, 1.2);
+      return this.brownState;
+    }
     reconfigure(spec, tuning, clearBuffers = false) {
       this.spec = spec;
       this.tuning = tuning;
@@ -373,8 +439,8 @@
       let lenSum = 0;
       for (let i = 0; i < this.eventCount; i++) lenSum += events[i].runnerLengthM;
       this.avgRunnerLengthM = lenSum / Math.max(1, this.eventCount);
-      this.rebuildEventDelays(480);
-      this.rebuildFilters();
+      this.rebuildEventDelays(440);
+      this.rebuildFilters(true);
       if (clearBuffers) {
         this.vActive.fill(0);
         this.pActive.fill(0);
@@ -384,6 +450,8 @@
         this.pipeBufR.fill(0);
         this.pipeDampL = 0;
         this.pipeDampR = 0;
+        this.hpL.reset();
+        this.hpR.reset();
         this.fL0.reset();
         this.fL1.reset();
         this.fL2.reset();
@@ -395,12 +463,22 @@
         this.lpL.reset();
         this.lpR.reset();
         this.intakeFilter.reset();
+        this.intakeBodyFilter.reset();
         this.knockFilter.reset();
+        this.mechFilter.reset();
+        this.starterFilter.reset();
+        this.solenoidFilter.reset();
         this.turboFilter.reset();
         this.bovFilter.reset();
+        this.scFilter.reset();
         this.propFilter.reset();
         this.popFilter.reset();
+        this.flareBarkFilter.reset();
         this.crankAngleDeg = 0;
+        this.prevIgnitionState = 0;
+        this.solenoidEnv = 0;
+        this.relayClickEnv = 0;
+        this.shutoffThumpEnv = 0;
       }
     }
     rebuildEventDelays(waveSpeedMps) {
@@ -415,38 +493,72 @@
         const baseLen = ex.forceEqualRunners ? this.avgRunnerLengthM : evt.runnerLengthM;
         const scaledLen = baseLen * (evt.bank === 0 ? ex.runnerScaleL : ex.runnerScaleR);
         const delaySamples = Math.round(scaledLen / speed * this.sampleRate);
-        this.eventDelaysSamples[i] = clamp2(delaySamples, 1, RUNNER_BUF_SIZE - 4);
+        this.eventDelaysSamples[i] = clamp2(delaySamples, 2, RUNNER_BUF_SIZE - 8);
       }
-      const pipeSamples = Math.round(ex.pipeLengthM * 2 / speed * this.sampleRate);
-      this.pipeDelaySamples = clamp2(pipeSamples, 16, PIPE_BUF_SIZE - 4);
+      const pipeSamples = Math.round(ex.pipeLengthM * 1.45 / speed * this.sampleRate);
+      this.pipeDelayPrimary = clamp2(pipeSamples, 24, PIPE_BUF_SIZE - 8);
+      this.pipeDelaySecondary = clamp2(Math.round(this.pipeDelayPrimary * 0.58), 12, PIPE_BUF_SIZE - 16);
     }
-    rebuildFilters() {
+    rebuildFilters(force = false) {
       const ac = this.spec.acoustics;
       const ex = this.exhaust;
+      const rpmNorm = clamp2(this.sRpm / Math.max(1, this.spec.redlineRpm), 0, 1.15);
+      const open = clamp2(this.sLoad * 0.72 + this.sThrottle * 0.48 + this.sFlare * 0.62, 0.08, 1.45);
+      if (!force && Math.abs(rpmNorm - this.lastFilterUpdateRpm) < 0.025 && Math.abs(open - this.lastFilterUpdateLoad) < 0.03) {
+        return;
+      }
+      this.lastFilterUpdateRpm = rpmNorm;
+      this.lastFilterUpdateLoad = open;
       const dispShift = 1 / Math.pow(this.tuning.displacementScale, 0.35);
       const [fm0, fm1, fm2] = ac.formants;
-      this.fL0.setPeaking(this.sampleRate, fm0.freqHz * dispShift, fm0.q, fm0.gainDb);
-      this.fR0.setPeaking(this.sampleRate, fm0.freqHz * dispShift * 1.015, fm0.q, fm0.gainDb);
-      this.fL1.setPeaking(this.sampleRate, fm1.freqHz * dispShift, fm1.q, fm1.gainDb);
-      this.fR1.setPeaking(this.sampleRate, fm1.freqHz * dispShift * 0.985, fm1.q, fm1.gainDb);
-      this.fL2.setPeaking(this.sampleRate, fm2.freqHz * ex.brightnessMult * 0.85, fm2.q * ac.expansionChamberQ * 0.55, fm2.gainDb);
-      this.fR2.setPeaking(this.sampleRate, fm2.freqHz * ex.brightnessMult * 0.88, fm2.q * ac.expansionChamberQ * 0.55, fm2.gainDb);
-      this.chL.setPeaking(this.sampleRate, ex.chamberFreqHz, ex.chamberQ, ex.chamberGainDb);
-      this.chR.setPeaking(this.sampleRate, ex.chamberFreqHz * 1.012, ex.chamberQ, ex.chamberGainDb);
-      this.lpL.setLowpass(this.sampleRate, ex.lowpassCutoffHz, 0.85);
-      this.lpR.setLowpass(this.sampleRate, ex.lowpassCutoffHz, 0.85);
-      const intakeBonus = this.tuning.intakeType === "itb_trumpets" || this.tuning.intakeType === "velocity_stacks" ? 1.35 : this.tuning.intakeType === "cold_air_cone" ? 1.12 : 0.9;
-      this.intakeFilter.setBandpass(this.sampleRate, ac.intakeFreqHz * intakeBonus, 2.2);
-      this.knockFilter.setBandpass(this.sampleRate, 2150, 2.4);
-      this.turboFilter.setBandpass(this.sampleRate, 4600, 4.2);
-      this.bovFilter.setBandpass(this.sampleRate, 2600, 2);
-      this.propFilter.setLowpass(this.sampleRate, 210, 0.9);
-      this.popFilter.setBandpass(this.sampleRate, 380, 1.1);
+      const subCutHz = clamp2(32 / Math.pow(this.tuning.displacementScale, 0.25), 24, 52);
+      this.hpL.setHighpass(this.sampleRate, subCutHz, 0.7);
+      this.hpR.setHighpass(this.sampleRate, subCutHz, 0.7);
+      const heatShift = 0.92 + rpmNorm * 0.16 + this.sFlare * 0.12;
+      this.fL0.setPeaking(this.sampleRate, fm0.freqHz * dispShift * (0.94 + rpmNorm * 0.12), Math.max(1.1, fm0.q * 0.78), fm0.gainDb * 0.85);
+      this.fR0.setPeaking(this.sampleRate, fm0.freqHz * dispShift * (0.96 + rpmNorm * 0.12), Math.max(1.1, fm0.q * 0.78), fm0.gainDb * 0.85);
+      this.fL1.setPeaking(this.sampleRate, fm1.freqHz * dispShift * heatShift, Math.max(1.1, fm1.q * 0.74), fm1.gainDb * (0.7 + open * 0.25));
+      this.fR1.setPeaking(this.sampleRate, fm1.freqHz * dispShift * heatShift * 0.975, Math.max(1.1, fm1.q * 0.74), fm1.gainDb * (0.7 + open * 0.25));
+      this.fL2.setPeaking(
+        this.sampleRate,
+        fm2.freqHz * ex.brightnessMult * 0.88 * heatShift,
+        Math.max(1.2, fm2.q * ac.expansionChamberQ * 0.52),
+        fm2.gainDb * (0.65 + open * 0.35)
+      );
+      this.fR2.setPeaking(
+        this.sampleRate,
+        fm2.freqHz * ex.brightnessMult * 0.91 * heatShift,
+        Math.max(1.2, fm2.q * ac.expansionChamberQ * 0.52),
+        fm2.gainDb * (0.65 + open * 0.35)
+      );
+      const chQ = clamp2(ex.chamberQ * (this.spec.cycleDeg === 360 && !this.spec.isRotary ? 1.05 : 0.72), 0.7, 5.8);
+      this.chL.setPeaking(this.sampleRate, ex.chamberFreqHz * (0.95 + this.sFlare * 0.15), chQ, ex.chamberGainDb * 0.78);
+      this.chR.setPeaking(this.sampleRate, ex.chamberFreqHz * 1.018 * (0.95 + this.sFlare * 0.15), chQ, ex.chamberGainDb * 0.78);
+      const dynCutoff = clamp2(
+        ex.lowpassCutoffHz * (0.44 + open * 0.68 + rpmNorm * 0.32),
+        650,
+        14800
+      );
+      this.lpL.setLowpass(this.sampleRate, dynCutoff, 0.72);
+      this.lpR.setLowpass(this.sampleRate, dynCutoff, 0.72);
+      const intakeBonus = this.tuning.intakeType === "itb_trumpets" || this.tuning.intakeType === "velocity_stacks" ? 1.32 : this.tuning.intakeType === "cold_air_cone" ? 1.12 : 0.88;
+      this.intakeFilter.setBandpass(this.sampleRate, ac.intakeFreqHz * intakeBonus * (0.8 + rpmNorm * 0.45), 1.45);
+      this.intakeBodyFilter.setLowpass(this.sampleRate, ac.intakeFreqHz * 0.55 + rpmNorm * 350, 1.1);
+      this.knockFilter.setBandpass(this.sampleRate, 2050 + rpmNorm * 550, 2);
+      this.mechFilter.setBandpass(this.sampleRate, 3100 + rpmNorm * 1400, 1.6);
+      this.starterFilter.setBandpass(this.sampleRate, 560 + clamp2(this.sRpm / 280, 0, 1) * 380, 1.5);
+      this.solenoidFilter.setBandpass(this.sampleRate, 1650, 2.2);
+      this.turboFilter.setBandpass(this.sampleRate, 2600 + this.sTurboSpool * (6400 - this.tuning.turboSize * 2e3), 2.8);
+      this.bovFilter.setBandpass(this.sampleRate, 2350 + this.sBov * 1100, 1.65);
+      this.scFilter.setBandpass(this.sampleRate, clamp2(this.sRpm / 60 * this.tuning.pulleyRatio * 10, 650, 5200), 1.8);
+      this.propFilter.setLowpass(this.sampleRate, 195 + rpmNorm * 120, 0.9);
+      this.popFilter.setBandpass(this.sampleRate, 320 + this.sFlare * 140, 0.95);
+      this.flareBarkFilter.setBandpass(this.sampleRate, fm1.freqHz * 1.18, 1.4);
     }
     setRuntimeParams(next) {
       Object.assign(this.params, next);
     }
-    spawnCombustionPulse(bank, volScale, rpmNorm, isJake) {
+    spawnCombustionPulse(eventIdx, bank, volScale, rpmNorm, isJake, isUnfired) {
       let slot = -1;
       for (let i = 0; i < MAX_VOICES; i++) {
         if (this.vActive[i] === 0) {
@@ -465,35 +577,47 @@
         }
       }
       const ac = this.spec.acoustics;
-      const coldBoost = 1 + (1 - this.params.warmupFactor) * 0.45;
-      const covNoise = this.rand() * ac.idleCov * (1.15 - 0.65 * rpmNorm) * coldBoost;
-      const lopeMod = 1 + Math.sin(this.lopePhase) * ac.camLope * clamp2(1.1 - rpmNorm * 3.1, 0, 1);
-      const revRateScale = clamp2(1 / (0.65 + rpmNorm * 1.15), 0.35, 1.2);
+      const coldness = 1 - clamp2(this.params.warmupFactor, 0, 1);
+      const covNoise = this.rand() * ac.idleCov * (1.15 - 0.6 * rpmNorm) * (1 + coldness * 0.55);
+      const lopeMod = 1 + Math.sin(this.lopePhase) * ac.camLope * clamp2(1.15 - rpmNorm * 3, 0, 1);
+      const effectiveRpm = Math.max(120, this.sRpm);
+      const degPerMs = effectiveRpm / 60 * 0.36;
+      const revScale = clamp2(1 / (0.62 + rpmNorm * 1.25), 0.3, 1.65);
+      const baseAtkS = isUnfired ? 45e-4 : Math.max(18e-5, ac.attackMs / 1e3 * (isJake ? 0.48 : revScale));
+      const baseDecS = isUnfired ? 0.022 : Math.max(
+        14e-4,
+        Math.min(ac.decayMs / 1e3 * (isJake ? 0.55 : revScale), 42 / Math.max(0.05, degPerMs) / 1e3)
+      );
+      const baseTailS = isUnfired ? 0.048 : Math.max(
+        32e-4,
+        Math.min(ac.tailMs / 1e3 * revScale, 95 / Math.max(0.05, degPerMs) / 1e3)
+      );
+      const flareGain = 1 + this.sFlare * 0.68;
+      const idleFloor = this.spec.isDiesel ? 0.62 : 0.44;
+      const baseAmp = isUnfired ? 0.44 * volScale * (1 + this.rand() * 0.14) : (isJake ? 1.38 : idleFloor + this.sLoad * 0.62 + this.sThrottle * 0.24) * volScale * (1 + covNoise) * lopeMod * flareGain * (this.spec.isRotary ? 1.08 : 1);
       this.vActive[slot] = 1;
       this.vBank[slot] = bank;
       this.vAge[slot] = 0;
-      this.vAttackS[slot] = Math.max(1e-4, ac.attackMs / 1e3 * (isJake ? 0.55 : revRateScale));
-      this.vDecayS[slot] = Math.max(1e-3, ac.decayMs / 1e3 * (isJake ? 0.68 : revRateScale));
-      this.vTailS[slot] = Math.max(2e-3, ac.tailMs / 1e3 * revRateScale);
-      const baseAmp = (isJake ? 1.18 : 0.48 + this.sLoad * 0.52) * volScale * (1 + covNoise) * lopeMod * (this.spec.isRotary ? 1.08 : 1);
-      this.vAmp[slot] = clamp2(baseAmp, 0.15, 1.65);
-      const baseDelay = this.eventDelaysSamples[0] || 60;
-      this.vDelaySamples[slot] = baseDelay;
-      this.vPhase[slot] = 0;
-      const dispPitch = 1 / Math.pow(this.tuning.displacementScale, 0.42);
-      const fundamentalPulseHz = clamp2(ac.formants[0].freqHz * dispPitch * (0.72 + rpmNorm * 0.95), 48, 920) * (1 + covNoise * 0.18);
-      this.vFreq[slot] = isJake ? 135 : fundamentalPulseHz;
-      this.vPitchDrop[slot] = 1.65 + ac.metallicEdge * 0.75;
-      this.vKnock[slot] = ac.dieselKnock * (1.1 - this.sThrottle * 0.25) * (isJake ? 1.6 : 1);
+      this.vAttackS[slot] = baseAtkS;
+      this.vDecayS[slot] = baseDecS;
+      this.vTailS[slot] = baseTailS;
+      this.vAmp[slot] = clamp2(baseAmp, 0.1, 2);
+      this.vDelaySamples[slot] = this.eventDelaysSamples[eventIdx] || 48;
+      this.vGasNoiseScale[slot] = isUnfired ? 0.35 : clamp2(0.42 + ac.rasp * 0.48 + this.sThrottle * 0.52 + this.sFlare * 0.65, 0.25, 2.1);
+      this.vKnock[slot] = isUnfired ? 0 : ac.dieselKnock * (1.12 - this.sThrottle * 0.22) * (1 + coldness * 0.48) * (isJake ? 1.65 : 1);
+      this.vColdBark[slot] = isUnfired ? 0 : this.sFlare * (0.45 + ac.rasp * 0.55);
+      this.vIsUnfired[slot] = isUnfired ? 1 : 0;
+      this.vIsJake[slot] = isJake ? 1 : 0;
     }
-    spawnOverrunPop(bank, strength) {
-      for (let i = 0; i < 8; i++) {
+    spawnExhaustPop(bank, strength, brightness = 0.5) {
+      for (let i = 0; i < 12; i++) {
         if (this.pActive[i] === 0) {
           this.pActive[i] = 1;
           this.pBank[i] = bank;
           this.pAge[i] = 0;
-          this.pDecayS[i] = 0.022 + Math.abs(this.rand()) * 0.042;
-          this.pAmp[i] = clamp2(strength * (0.75 + 0.5 * Math.abs(this.rand())), 0.2, 1.6);
+          this.pDecayS[i] = 0.018 + Math.abs(this.rand()) * 0.038;
+          this.pAmp[i] = clamp2(strength * (0.72 + 0.55 * Math.abs(this.rand())), 0.18, 1.85);
+          this.pBright[i] = clamp2(brightness, 0.1, 1);
           return;
         }
       }
@@ -503,15 +627,33 @@
       const dt = 1 / sr;
       const ac = this.spec.acoustics;
       const ex = this.exhaust;
-      const waveSpeed = 350 + clamp2((this.params.exhaustTempC - 100) * 0.26, 0, 230);
-      const targetPipeSamples = clamp2(Math.round(ex.pipeLengthM * 2 / waveSpeed * sr), 16, PIPE_BUF_SIZE - 4);
-      this.pipeDelaySamples += Math.round((targetPipeSamples - this.pipeDelaySamples) * 0.08);
-      const smoothCoeff = 1 - Math.exp(-dt * 42);
-      const gainCoeff = 1 - Math.exp(-dt * 28);
-      const isRunning = this.params.ignitionState === 2;
+      const isOff = this.params.ignitionState === 0;
       const isCranking = this.params.ignitionState === 1;
-      const targetGain = isRunning || isCranking ? 1 : 0;
-      const cylNorm = 1 / Math.sqrt(Math.max(1, this.spec.cylinders) * (this.spec.cycleDeg === 360 ? 1.35 : 0.72));
+      const isRunning = this.params.ignitionState === 2;
+      const isShuttingDown = Boolean(this.params.isShuttingDown && isOff && this.params.rpm > 35);
+      if (this.prevIgnitionState === 0 && isCranking) {
+        this.relayClickEnv = 1;
+        this.fuelPumpTimerS = 0.18;
+        this.solenoidEnv = 0;
+      }
+      if (isCranking && (this.params.crankProgress ?? 0) > 0.08 && this.solenoidEnv === 0 && this.fuelPumpTimerS <= 0.05) {
+        this.solenoidEnv = 1;
+      }
+      if (this.prevIgnitionState === 2 && isOff) {
+        this.shutoffThumpEnv = 1;
+      }
+      this.prevIgnitionState = this.params.ignitionState;
+      const waveSpeed = 345 + clamp2((this.params.exhaustTempC - 60) * 0.3, 0, 245);
+      const targetPrimary = clamp2(Math.round(ex.pipeLengthM * 1.45 / waveSpeed * sr), 24, PIPE_BUF_SIZE - 8);
+      this.pipeDelayPrimary += Math.round((targetPrimary - this.pipeDelayPrimary) * 0.08);
+      this.pipeDelaySecondary = clamp2(Math.round(this.pipeDelayPrimary * 0.58), 12, PIPE_BUF_SIZE - 16);
+      const smoothCoeff = 1 - Math.exp(-dt * 42);
+      const gainCoeff = 1 - Math.exp(-dt * 30);
+      const targetGain = isRunning || isCranking || isShuttingDown ? 1 : 0;
+      this.rebuildFilters(false);
+      const cylNorm = 1 / Math.sqrt(Math.max(1, this.spec.cylinders) * (this.spec.cycleDeg === 360 ? 1.25 : 0.76));
+      const isTwoStroke = this.spec.cycleDeg === 360 && !this.spec.isRotary;
+      const crankProgress = clamp2(this.params.crankProgress ?? 0, 0, 1);
       for (let i = 0; i < numSamples; i++) {
         this.sRpm += (this.params.rpm - this.sRpm) * smoothCoeff;
         this.sThrottle += (this.params.throttle - this.sThrottle) * smoothCoeff;
@@ -520,8 +662,15 @@
         this.sTurboSpool += (this.params.turboSpool - this.sTurboSpool) * smoothCoeff;
         this.sScLoad += (this.params.superchargerLoad - this.sScLoad) * smoothCoeff;
         this.sBov += (this.params.bovEvent - this.sBov) * (1 - Math.exp(-dt * 24));
+        this.sFlare += ((this.params.startupFlare ?? 0) - this.sFlare) * (1 - Math.exp(-dt * 18));
         this.sActiveGain += (targetGain - this.sActiveGain) * gainCoeff;
-        if (this.sActiveGain < 5e-4 && this.sRpm < 15) {
+        const dThrottle = this.sThrottle - this.prevThrottleSmoothed;
+        this.prevThrottleSmoothed = this.sThrottle;
+        if (dThrottle > 18e-5 && isRunning) {
+          this.stabBoostEnv = Math.min(1, this.stabBoostEnv + dThrottle * 65);
+        }
+        this.stabBoostEnv *= Math.exp(-dt * 4.5);
+        if (this.sActiveGain < 5e-4 && this.sRpm < 15 && this.relayClickEnv < 0.01 && this.solenoidEnv < 0.01) {
           outL[i] = 0;
           outR[i] = 0;
           continue;
@@ -536,132 +685,153 @@
           this.cycleCount++;
         }
         this.crankAngleDeg = nextAngle;
-        this.lopePhase += TWO_PI * (3.8 + rpmNorm * 4.2) * dt;
+        this.lopePhase += TWO_PI * (3.6 + rpmNorm * 4.4) * dt;
+        this.wanderPhase += TWO_PI * 0.72 * dt;
         let fireAllowed = isRunning && !this.params.shiftCutActive;
         if (this.params.revLimiterActive) {
           this.revCutCounter++;
-          const cutPeriod = this.tuning.revLimiterType === "race_bounce" ? 1400 : this.tuning.revLimiterType === "ignition_cut" ? 2100 : 2800;
+          const cutPeriod = this.tuning.revLimiterType === "race_bounce" ? 1450 : this.tuning.revLimiterType === "ignition_cut" ? 2150 : 2700;
           fireAllowed = this.revCutCounter % cutPeriod > cutPeriod * 0.62;
           if (!fireAllowed && this.revCutCounter % cutPeriod === 1 && this.tuning.revLimiterType !== "fuel_cut") {
-            this.spawnOverrunPop(this.cycleCount & 1, 1.15);
+            this.spawnExhaustPop(this.cycleCount & 1, 1.25, 0.78);
           }
         } else {
           this.revCutCounter = 0;
         }
-        if (fireAllowed && !this.params.jakeBrakeActive && this.sRpm > 80) {
+        if (this.sRpm > 40) {
           for (let e = 0; e < this.eventCount; e++) {
             const evAngle = this.eventAngles[e];
             const hit = wrapped ? evAngle >= prevAngle || evAngle < nextAngle : evAngle >= prevAngle && evAngle < nextAngle;
-            if (hit) {
-              this.spawnCombustionPulse(this.eventBanks[e], this.eventVolumes[e], rpmNorm, false);
+            if (!hit) continue;
+            if (isRunning && fireAllowed && !this.params.jakeBrakeActive) {
+              this.valveTickEnv = Math.min(1, this.valveTickEnv + 0.55);
+              this.intakePulseEnv = Math.min(1, this.intakePulseEnv + 0.72);
+              this.spawnCombustionPulse(e, this.eventBanks[e], this.eventVolumes[e], rpmNorm, false, false);
+            } else if (isCranking) {
+              const earlyFire = crankProgress > 0.68 && Math.abs(this.rand()) < (crankProgress - 0.6) * 1.45;
+              this.intakePulseEnv = Math.min(1, this.intakePulseEnv + 0.52);
+              this.spawnCombustionPulse(e, this.eventBanks[e], this.eventVolumes[e] * (earlyFire ? 1.15 : 0.85), rpmNorm, false, !earlyFire);
+              if (earlyFire) {
+                this.spawnExhaustPop(this.eventBanks[e], 0.65, 0.62);
+              }
+            } else if (isShuttingDown) {
+              this.spawnCombustionPulse(e, this.eventBanks[e], this.eventVolumes[e] * 0.62, rpmNorm, false, true);
             }
           }
         }
-        let jakeBlast = 0;
+        if (isRunning && this.sFlare > 0.25) {
+          this.flarePopCooldownS -= dt;
+          if (this.flarePopCooldownS <= 0) {
+            this.flarePopCooldownS = 0.065 + Math.abs(this.rand()) * 0.14;
+            if (Math.abs(this.rand()) < 0.62) {
+              this.spawnExhaustPop(this.rand() > 0 ? 0 : 1, this.sFlare * 0.68, 0.58);
+            }
+          }
+        }
+        let jakePulseSig = 0;
         if (this.params.jakeBrakeActive && isRunning) {
           this.jakeTimerS -= dt;
           if (this.jakeTimerS <= 0) {
             const jakeFreq = clamp2(this.sRpm / 60 * 3, 12, 95);
             this.jakeTimerS = 1 / jakeFreq;
-            this.spawnCombustionPulse(0, 1.48, rpmNorm, true);
-            this.spawnOverrunPop(0, 1.35);
-            jakeBlast = 1;
+            this.spawnCombustionPulse(0, 0, 1.55, rpmNorm, true, false);
+            this.spawnExhaustPop(0, 1.45, 0.42);
+            jakePulseSig = 1;
           }
         }
-        if (isRunning && this.sThrottle < 0.08 && rpmNorm > 0.34 && this.tuning.overrunPopLevel > 0.05) {
+        if (isRunning && this.sThrottle < 0.08 && rpmNorm > 0.3 && this.tuning.overrunPopLevel > 0.05) {
           this.popCooldownS -= dt;
           if (this.popCooldownS <= 0) {
             const prob = this.tuning.overrunPopLevel * ex.overrunMult * rpmNorm;
-            this.popCooldownS = 0.045 + Math.abs(this.rand()) * (0.28 / Math.max(0.25, prob));
+            this.popCooldownS = 0.042 + Math.abs(this.rand()) * (0.26 / Math.max(0.25, prob));
             if (Math.abs(this.rand()) < clamp2(prob * 0.72, 0, 0.92)) {
-              this.spawnOverrunPop(this.rand() > 0 ? 0 : 1, prob * 0.85);
+              this.spawnExhaustPop(this.rand() > 0 ? 0 : 1, prob * 0.92, 0.55);
             }
           }
         }
-        let cylExciteL = 0;
-        let cylExciteR = 0;
+        const pinkNoise = this.nextPinkNoise();
+        const brownNoise = this.nextBrownNoise();
+        const whiteNoise = this.rand();
         let knockBurst = 0;
+        let barkBurst = 0;
         for (let v = 0; v < MAX_VOICES; v++) {
           if (this.vActive[v] === 0) continue;
           const age = this.vAge[v];
           const atk = this.vAttackS[v];
           const dec = this.vDecayS[v];
           const tail = this.vTailS[v];
-          const totalLife = atk + dec + tail * 3.2;
+          const totalLife = atk + dec + tail * 3.4;
           if (age >= totalLife) {
             this.vActive[v] = 0;
             continue;
           }
           this.vAge[v] = age + dt;
-          let env;
+          let pressure;
           if (age < atk) {
-            env = age / atk;
+            const u = age / atk;
+            pressure = u * u * (3 - 2 * u);
           } else {
             const tDec = age - atk;
-            env = 0.76 * Math.exp(-tDec / dec) + 0.24 * Math.exp(-tDec / tail);
+            const blowdown = Math.exp(-tDec / dec);
+            const scavenge = -0.34 * Math.exp(-tDec / tail) * (1 - Math.exp(-tDec / Math.max(5e-4, dec * 0.65)));
+            pressure = blowdown + scavenge;
           }
-          const pitchMult = 1 + this.vPitchDrop[v] * Math.exp(-age / Math.max(1e-3, dec * 0.75));
-          const ph = this.vPhase[v] + TWO_PI * this.vFreq[v] * pitchMult * dt;
-          this.vPhase[v] = ph > TWO_PI ? ph - TWO_PI : ph;
-          const tone = Math.sin(ph) * 0.68 + Math.sin(ph * 2) * (0.28 + ac.metallicEdge * 0.16) + Math.sin(ph * 3) * (0.14 * ac.brightness);
-          const sub = Math.sin(ph * 0.5) * ac.subWeight * 0.24;
-          const noise = this.rand() * (0.2 + ac.rasp * 0.28) * Math.exp(-age / Math.max(12e-4, dec * 0.9));
-          const sig = (tone + sub + noise) * env * this.vAmp[v] * cylNorm;
-          if (this.vBank[v] === 0) {
-            cylExciteL += sig;
+          const envAbs = Math.max(0, Math.abs(pressure));
+          let pulseSig;
+          if (this.vIsUnfired[v] === 1) {
+            pulseSig = (pressure * 0.72 + brownNoise * envAbs * 0.42) * this.vAmp[v] * cylNorm;
           } else {
-            cylExciteR += sig;
+            const gasJet = (pinkNoise * 0.74 + whiteNoise * (0.14 + ac.metallicEdge * 0.16)) * envAbs * this.vGasNoiseScale[v];
+            const bodyDisp = pressure * 0.92 + brownNoise * envAbs * 0.25 * ac.subWeight;
+            pulseSig = (bodyDisp + gasJet) * this.vAmp[v] * cylNorm;
+          }
+          const writePos = this.runnerIdx + this.vDelaySamples[v] & RUNNER_MASK;
+          if (this.vBank[v] === 0) {
+            this.runnerBufL[writePos] += pulseSig;
+          } else {
+            this.runnerBufR[writePos] += pulseSig;
           }
           if (this.vKnock[v] > 0 && age < 55e-4) {
-            knockBurst += this.rand() * Math.exp(-age / 14e-4) * this.vKnock[v] * 0.55;
+            knockBurst += whiteNoise * Math.exp(-age / 14e-4) * this.vKnock[v] * 0.62;
+          }
+          if (this.vColdBark[v] > 0 && age < 85e-4) {
+            barkBurst += pinkNoise * Math.exp(-age / 32e-4) * this.vColdBark[v] * 0.7;
           }
         }
-        const fireFreqHz = this.sRpm / 60 * (this.spec.cylinders / (this.spec.cycleDeg === 360 ? 1 : 2));
-        const spineAmp = (isRunning && !this.params.jakeBrakeActive ? 0.14 + this.sLoad * 0.18 : 0.02) * (this.spec.isRotary ? 1.15 : 1);
-        const spineAngleRad = this.crankAngleDeg / this.spec.cycleDeg * TWO_PI * this.spec.cylinders;
-        const harmonicSpine = (Math.sin(spineAngleRad) * 0.58 + Math.sin(spineAngleRad * 2) * 0.26 * ac.brightness + Math.sin(spineAngleRad * 0.5) * (0.25 * ac.subWeight + 0.18 * ac.camLope)) * spineAmp * clamp2(fireFreqHz / 45, 0.2, 1);
-        cylExciteL += harmonicSpine * (1 + ac.idleCov * 0.2 * Math.sin(this.lopePhase));
-        cylExciteR += harmonicSpine * (1 - ac.idleCov * 0.2 * Math.sin(this.lopePhase));
-        let starterSig = 0;
-        if (isCranking) {
-          this.starterPhase += TWO_PI * (340 + 45 * Math.sin(this.crankAngleDeg * 0.04)) * dt;
-          const compPulse = Math.pow(Math.max(0, Math.sin(this.crankAngleDeg / 180 * Math.PI)), 6);
-          starterSig = Math.sin(this.starterPhase) * 0.11 + compPulse * (0.24 + 0.08 * this.rand());
-        }
-        this.runnerBufL[this.runnerIdx] = cylExciteL;
-        this.runnerBufR[this.runnerIdx] = cylExciteR;
-        const dL = this.eventDelaysSamples[0] || 48;
-        const dR = this.eventDelaysSamples[Math.min(1, this.eventCount - 1)] || dL;
-        const readL = this.runnerIdx - dL + RUNNER_BUF_SIZE & RUNNER_BUF_SIZE - 1;
-        const readR = this.runnerIdx - dR + RUNNER_BUF_SIZE & RUNNER_BUF_SIZE - 1;
-        const rOutL = this.runnerBufL[readL];
-        const rOutR = this.runnerBufR[readR];
-        this.runnerIdx = this.runnerIdx + 1 & RUNNER_BUF_SIZE - 1;
+        const rOutL = this.runnerBufL[this.runnerIdx];
+        const rOutR = this.runnerBufR[this.runnerIdx];
+        this.runnerBufL[this.runnerIdx] = 0;
+        this.runnerBufR[this.runnerIdx] = 0;
+        this.runnerIdx = this.runnerIdx + 1 & RUNNER_MASK;
         const cross = ex.bankCrossMix * 0.5;
         let bankL = rOutL * (1 - cross) + rOutR * cross;
         let bankR = rOutR * (1 - cross) + rOutL * cross;
-        const pRead = this.pipeIdx - this.pipeDelaySamples + PIPE_BUF_SIZE & PIPE_BUF_SIZE - 1;
-        const fbL = this.pipeBufL[pRead];
-        const fbR = this.pipeBufR[pRead];
-        this.pipeDampL += (fbL - this.pipeDampL) * (1 - ex.waveguideDamping);
-        this.pipeDampR += (fbR - this.pipeDampR) * (1 - ex.waveguideDamping);
+        const pRead1 = this.pipeIdx - this.pipeDelayPrimary + PIPE_BUF_SIZE & PIPE_MASK;
+        const pRead2 = this.pipeIdx - this.pipeDelaySecondary + PIPE_BUF_SIZE & PIPE_MASK;
+        const refL = isTwoStroke ? this.pipeBufL[pRead1] : this.pipeBufL[pRead2] * 0.42 - this.pipeBufL[pRead1] * 0.58;
+        const refR = isTwoStroke ? this.pipeBufR[pRead1] : this.pipeBufR[pRead2] * 0.42 - this.pipeBufR[pRead1] * 0.58;
+        this.pipeDampL += (refL - this.pipeDampL) * (1 - ex.waveguideDamping);
+        this.pipeDampR += (refR - this.pipeDampR) * (1 - ex.waveguideDamping);
         const wgInL = bankL + this.pipeDampL * ex.waveguideFeedback;
         const wgInR = bankR + this.pipeDampR * ex.waveguideFeedback;
-        this.pipeBufL[this.pipeIdx] = Math.tanh(wgInL * 0.92);
-        this.pipeBufR[this.pipeIdx] = Math.tanh(wgInR * 0.92);
-        this.pipeIdx = this.pipeIdx + 1 & PIPE_BUF_SIZE - 1;
+        this.pipeBufL[this.pipeIdx] = Math.tanh(wgInL * 0.9);
+        this.pipeBufR[this.pipeIdx] = Math.tanh(wgInR * 0.9);
+        this.pipeIdx = this.pipeIdx + 1 & PIPE_MASK;
         bankL = wgInL;
         bankR = wgInR;
-        bankL = this.fL2.process(this.fL1.process(this.fL0.process(bankL)));
-        bankR = this.fR2.process(this.fR1.process(this.fR0.process(bankR)));
-        bankL = this.chL.process(bankL);
-        bankR = this.chR.process(bankR);
-        const drive = ac.saturationDrive * (0.68 + 0.52 * this.sLoad);
+        if (barkBurst !== 0) {
+          const bark = this.flareBarkFilter.process(barkBurst);
+          bankL += bark * 0.65;
+          bankR += bark * 0.62;
+        }
+        bankL = this.chL.process(this.fL2.process(this.fL1.process(this.fL0.process(this.hpL.process(bankL)))));
+        bankR = this.chR.process(this.fR2.process(this.fR1.process(this.fR0.process(this.hpR.process(bankR)))));
+        const drive = ac.saturationDrive * (0.58 + this.sLoad * 0.72 + this.sFlare * 0.48);
         bankL = Math.tanh(bankL * drive + ac.saturationBias) - Math.tanh(ac.saturationBias);
         bankR = Math.tanh(bankR * drive + ac.saturationBias) - Math.tanh(ac.saturationBias);
         let popL = 0;
         let popR = 0;
-        for (let p = 0; p < 8; p++) {
+        for (let p = 0; p < 12; p++) {
           if (this.pActive[p] === 0) continue;
           const pAge = this.pAge[p];
           if (pAge > this.pDecayS[p] * 4) {
@@ -670,73 +840,109 @@
           }
           this.pAge[p] = pAge + dt;
           const pEnv = Math.exp(-pAge / this.pDecayS[p]);
-          const pSig = this.popFilter.process(this.rand() * 2.2) * pEnv * this.pAmp[p];
+          const pSig = (this.popFilter.process(whiteNoise * 2.1 + pinkNoise * 1.4) + whiteNoise * 0.25 * this.pBright[p]) * pEnv * this.pAmp[p];
           if (this.pBank[p] === 0) popL += pSig;
           else popR += pSig;
         }
-        bankL = this.lpL.process(bankL * ex.exhaustGain + popL * 0.85 + jakeBlast * 0.9);
-        bankR = this.lpR.process(bankR * ex.exhaustGain + popR * 0.85 + jakeBlast * 0.9);
-        const intakeEnv = (0.12 + this.sThrottle * 0.92) * (0.35 + rpmNorm * 0.85);
-        const intakeGainScale = this.tuning.intakeType === "velocity_stacks" ? 1.4 : this.tuning.intakeType === "itb_trumpets" ? 1.28 : this.tuning.intakeType === "cold_air_cone" ? 1.05 : 0.65;
-        const intakeSig = this.intakeFilter.process(this.rand() * 0.85 + Math.sin(spineAngleRad) * 0.4) * ac.intakeGain * intakeEnv * intakeGainScale * 0.24;
-        const mechSig = (knockBurst > 0 ? this.knockFilter.process(knockBurst) * 0.85 : 0) + this.rand() * ac.mechanicalGain * 0.045 * (0.4 + rpmNorm * 0.6);
+        const dynGain = isCranking ? 0.72 : isShuttingDown ? 0.65 : 0.56 + this.sThrottle * 0.44 + this.sLoad * 0.26 + this.sFlare * 0.34;
+        bankL = this.lpL.process(bankL * ex.exhaustGain * dynGain + popL * 0.85 + jakePulseSig * 0.92);
+        bankR = this.lpR.process(bankR * ex.exhaustGain * dynGain + popR * 0.85 + jakePulseSig * 0.92);
+        let starterSig = 0;
+        if (this.relayClickEnv > 5e-3) {
+          starterSig += whiteNoise * this.relayClickEnv * 0.42;
+          this.relayClickEnv *= Math.exp(-dt * 280);
+        }
+        if (this.fuelPumpTimerS > 0) {
+          this.fuelPumpTimerS -= dt;
+          this.fuelPumpPhase += TWO_PI * 118 * dt;
+          const pumpWave = Math.sin(this.fuelPumpPhase) * 0.6 + Math.sin(this.fuelPumpPhase * 2) * 0.4;
+          starterSig += pumpWave * 0.032;
+        }
+        if (this.solenoidEnv > 5e-3) {
+          starterSig += this.solenoidFilter.process(whiteNoise * 2.8) * this.solenoidEnv * 0.95;
+          this.solenoidEnv *= Math.exp(-dt * 68);
+        }
+        if (isCranking) {
+          const dragRatio = clamp2(this.sRpm / Math.max(80, this.spec.crankRpm), 0.35, 1.35);
+          const gearMeshHz = 380 + dragRatio * 290;
+          const motorWhineHz = 115 + dragRatio * 95;
+          this.starterPhase += TWO_PI * motorWhineHz * dt;
+          this.starterRingPhase += TWO_PI * gearMeshHz * dt;
+          const sawArm = this.starterPhase / TWO_PI % 1 * 2 - 1;
+          const sawGear = this.starterRingPhase / TWO_PI % 1 * 2 - 1;
+          const fadeOut = crankProgress > 0.78 ? clamp2((1 - crankProgress) / 0.22, 0.12, 1) : 1;
+          starterSig += this.starterFilter.process(sawArm * 0.52 + sawGear * 0.34 + pinkNoise * 0.45) * 0.52 * fadeOut;
+        }
+        if (this.shutoffThumpEnv > 5e-3) {
+          starterSig += brownNoise * this.shutoffThumpEnv * 0.14;
+          this.shutoffThumpEnv *= Math.exp(-dt * 12);
+        }
+        this.intakePulseEnv *= Math.exp(-dt * (28 + rpmNorm * 65));
+        const intakeGainScale = this.tuning.intakeType === "velocity_stacks" ? 1.48 : this.tuning.intakeType === "itb_trumpets" ? 1.34 : this.tuning.intakeType === "cold_air_cone" ? 1.08 : 0.58;
+        const intakeDrive = (0.08 + this.sThrottle * 0.88 + this.stabBoostEnv * 0.95) * (0.3 + rpmNorm * 0.82);
+        const rawIntake = pinkNoise * (0.42 + this.intakePulseEnv * 0.95) + brownNoise * this.stabBoostEnv * 0.55;
+        const intakeSig = (this.intakeFilter.process(rawIntake) * 0.72 + this.intakeBodyFilter.process(rawIntake) * 0.45) * ac.intakeGain * intakeDrive * intakeGainScale * 0.34;
+        this.valveTickEnv *= Math.exp(-dt * 190);
+        const mechSig = (knockBurst !== 0 ? this.knockFilter.process(knockBurst) * 0.92 : 0) + this.mechFilter.process(whiteNoise * (0.28 + this.valveTickEnv * 1.15)) * ac.mechanicalGain * 0.095 * (0.35 + rpmNorm * 0.65);
         let fanSig = 0;
-        if (ac.coolingFanGain > 0) {
-          this.fanPhase += TWO_PI * clamp2(this.sRpm / 60 * 11, 80, 1800) * dt;
-          fanSig = (Math.sin(this.fanPhase) * 0.55 + this.rand() * 0.25) * ac.coolingFanGain * 0.065 * (0.25 + rpmNorm * 0.85);
+        if (ac.coolingFanGain > 0 && this.sRpm > 80) {
+          this.fanPhase += TWO_PI * clamp2(this.sRpm / 60 * 11, 80, 1750) * dt;
+          fanSig = (Math.sin(this.fanPhase) * 0.28 + pinkNoise * 0.62) * ac.coolingFanGain * 0.085 * (0.22 + rpmNorm * 0.88);
         }
         let propSig = 0;
-        if (ac.propBlades > 0) {
-          const bladePassHz = clamp2(this.sRpm / 60 * ac.propBlades * 0.62, 18, 220);
+        if (ac.propBlades > 0 && this.sRpm > 40) {
+          const bladePassHz = clamp2(this.sRpm / 60 * ac.propBlades * 0.62, 12, 220);
           this.propPhase += TWO_PI * bladePassHz * dt;
-          const chop = 0.55 + 0.45 * Math.sin(this.propPhase);
-          propSig = this.propFilter.process(this.rand() * 0.9 * chop) * (0.35 + rpmNorm * 0.72) * 0.42;
-          const propAm = 0.84 + 0.16 * Math.sin(this.propPhase);
+          const chop = 0.52 + 0.48 * Math.sin(this.propPhase);
+          propSig = this.propFilter.process(brownNoise * 0.85 * chop + pinkNoise * 0.28 * chop) * (0.35 + rpmNorm * 0.72) * 0.48;
+          const propAm = 0.8 + 0.2 * Math.sin(this.propPhase);
           bankL *= propAm;
           bankR *= propAm;
         }
         let turboSig = 0;
-        if (this.tuning.turboEnabled && (this.sTurboSpool > 0.03 || this.sBov > 0.02)) {
+        if (this.tuning.turboEnabled && (this.sTurboSpool > 0.04 || this.sBov > 0.02)) {
+          this.turboJitterPhase += TWO_PI * 19.3 * dt;
+          const jitter = 1 + Math.sin(this.turboJitterPhase) * 4e-3 + whiteNoise * 3e-3;
           const whistleHz = clamp2(
-            2200 + this.sTurboSpool * (8600 - this.tuning.turboSize * 2600),
+            (2200 + this.sTurboSpool * (8400 - this.tuning.turboSize * 2500)) * jitter,
             1800,
             11500
           );
           this.turboPhase += TWO_PI * whistleHz * dt;
-          const spoolLevel = Math.max(0, this.sTurboSpool - 0.05) * (0.55 + this.sThrottle * 0.75);
-          turboSig += (Math.sin(this.turboPhase) * 0.78 + Math.sin(this.turboPhase * 1.498) * 0.22) * spoolLevel * 0.16;
-          turboSig += this.turboFilter.process(this.rand() * spoolLevel * 0.45);
+          const spoolLevel = Math.max(0, this.sTurboSpool - 0.05) * (0.5 + this.sThrottle * 0.72);
+          turboSig += (Math.sin(this.turboPhase) * 0.58 + Math.sin(this.turboPhase * 1.498) * 0.16) * spoolLevel * 0.13;
+          turboSig += this.turboFilter.process(pinkNoise * spoolLevel * 0.68);
           if (this.sBov > 0.02) {
-            const flutter = this.tuning.bovType === "flutter_surge" ? 0.45 + 0.55 * Math.max(0, Math.sin(this.lopePhase * 6.8)) : this.tuning.bovType === "recirc" ? 0.42 : 1;
-            turboSig += this.bovFilter.process(this.rand() * this.sBov * flutter * 0.72);
+            const flutter = this.tuning.bovType === "flutter_surge" ? 0.28 + 0.72 * Math.pow(Math.max(0, Math.sin(this.lopePhase * 6.4)), 2) : this.tuning.bovType === "recirc" ? 0.36 : 1;
+            turboSig += this.bovFilter.process(pinkNoise * this.sBov * flutter * 0.92);
           }
         }
         let scSig = 0;
         if (this.tuning.superchargerEnabled && this.sRpm > 120) {
           const lobes = this.tuning.superchargerType === "roots" ? 3 : this.tuning.superchargerType === "twin_screw" ? 4 : 10;
-          const blowerHz = clamp2(this.sRpm / 60 * this.tuning.pulleyRatio * lobes * 2.2, 320, 6800);
+          const blowerHz = clamp2(this.sRpm / 60 * this.tuning.pulleyRatio * lobes * 2.2, 300, 6800);
           this.scPhase += TWO_PI * blowerHz * dt;
           this.scPhase2 += TWO_PI * blowerHz * 1.5 * dt;
-          const scAmp = this.tuning.superchargerWhine * (0.28 + 0.72 * this.sScLoad) * clamp2(rpmNorm * 1.25, 0.15, 1) * 0.26;
-          scSig = (Math.sin(this.scPhase) * 0.7 + Math.sin(this.scPhase2) * 0.22 + Math.sin(this.scPhase * 2) * 0.08) * scAmp * (this.tuning.superchargerType === "centrifugal" ? 0.8 : 1);
+          this.scPhase3 += TWO_PI * blowerHz * 2 * dt;
+          const scAmp = this.tuning.superchargerWhine * (0.24 + 0.76 * this.sScLoad) * clamp2(rpmNorm * 1.25, 0.14, 1) * 0.25;
+          const rawBlower = Math.sin(this.scPhase) * 0.62 + Math.sin(this.scPhase2) * 0.22 + Math.sin(this.scPhase3) * 0.1 + pinkNoise * 0.18;
+          scSig = (rawBlower * 0.72 + this.scFilter.process(rawBlower * 1.25) * 0.45) * scAmp * (this.tuning.superchargerType === "centrifugal" ? 0.78 : 1);
         }
         const w = ac.stereoWidth * 0.46;
         const mid = (bankL + bankR) * 0.5;
         const side = (bankL - bankR) * 0.5 * (0.35 + w);
         const centerMix = intakeSig + mechSig + fanSig + propSig + turboSig + scSig + starterSig;
         const jakeBoostGain = this.params.jakeBrakeActive ? 1.55 : 1;
-        let sL = (mid + side + centerMix) * this.sActiveGain * 0.48 * jakeBoostGain;
-        let sR = (mid - side + centerMix) * this.sActiveGain * 0.48 * jakeBoostGain;
+        let sL = (mid + side + centerMix) * this.sActiveGain * 0.52 * jakeBoostGain;
+        let sR = (mid - side + centerMix) * this.sActiveGain * 0.52 * jakeBoostGain;
         const dcOutL = sL - this.dcPrevInL + this.dcCoeff * this.dcPrevOutL;
         this.dcPrevInL = sL;
         this.dcPrevOutL = dcOutL;
         const dcOutR = sR - this.dcPrevInR + this.dcCoeff * this.dcPrevOutR;
         this.dcPrevInR = sR;
         this.dcPrevOutR = dcOutR;
-        const safeL = Number.isFinite(dcOutL) ? Math.tanh(dcOutL * 1.1) * 0.94 : 0;
-        const safeR = Number.isFinite(dcOutR) ? Math.tanh(dcOutR * 1.1) * 0.94 : 0;
-        outL[i] = safeL;
-        outR[i] = safeR;
+        outL[i] = Number.isFinite(dcOutL) ? Math.tanh(dcOutL * 1.08) * 0.94 : 0;
+        outR[i] = Number.isFinite(dcOutR) ? Math.tanh(dcOutR * 1.08) * 0.94 : 0;
       }
     }
   };

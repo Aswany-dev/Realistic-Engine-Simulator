@@ -3,24 +3,72 @@ import { createDefaultTuning, getEngineById } from '../src/config';
 import { EnginePhysics } from '../src/physics/EnginePhysics';
 
 describe('Engine Physics & Transmission Simulation', () => {
-  it('transitions smoothly from OFF -> CRANKING -> RUNNING with cold-start warmup', () => {
+  it('runs a smooth multi-stage cold start (PRIME -> CRANKING -> CATCH_FLARE -> COLD_IDLE) without RPM teleportation', () => {
     const spec = getEngineById('muscle-v8-crossplane');
     const tuning = createDefaultTuning(spec);
     const physics = new EnginePhysics();
     const state = physics.createInitialState(spec, tuning);
 
     expect(state.ignitionState).toBe('OFF');
-    physics.toggleIgnition(spec, state);
+    physics.triggerColdStart(spec, state);
     expect(state.ignitionState).toBe('CRANKING');
+    expect(state.coldStartStage).toBe('PRIME');
+
+    let sawCranking = false;
+    let sawCatchFlare = false;
+    let maxStepJump = 0;
+    let peakFlareRpm = 0;
+    let prevRpm = 0;
+    const crankRpms: number[] = [];
+
+    for (let i = 0; i < 240; i++) {
+      physics.step(spec, tuning, state, 0, 0, false, 0.02);
+      const jump = Math.abs(state.rpm - prevRpm);
+      if (jump > maxStepJump) maxStepJump = jump;
+      prevRpm = state.rpm;
+
+      if (state.coldStartStage === 'CRANKING' && state.crankProgress < 0.65 && state.crankProgress > 0.25) {
+        sawCranking = true;
+        crankRpms.push(state.rpm);
+      }
+      if (state.coldStartStage === 'CATCH_FLARE') {
+        sawCatchFlare = true;
+        if (state.rpm > peakFlareRpm) peakFlareRpm = state.rpm;
+      }
+    }
+
+    expect(sawCranking).toBe(true);
+    expect(sawCatchFlare).toBe(true);
+    expect(state.ignitionState).toBe('RUNNING');
+    // No instant RPM teleport when transitioning from starter to firing!
+    expect(maxStepJump).toBeLessThan(350);
+    // Authentic cold-start flare climbs well above warm idle
+    expect(peakFlareRpm).toBeGreaterThan(spec.idleRpm * 1.35);
+    // Cranking compression drag causes natural rhythmic speed ripple
+    const crankSpread = Math.max(...crankRpms) - Math.min(...crankRpms);
+    expect(crankSpread).toBeGreaterThan(8);
+    expect(state.oilPressureBar).toBeGreaterThan(0.8);
+    expect(state.engineTempC).toBeGreaterThan(20);
+  });
+
+  it('transitions cleanly through compression-pulsed SHUTOFF spin-down on ignition off', () => {
+    const spec = getEngineById('muscle-v8-crossplane');
+    const tuning = createDefaultTuning(spec);
+    const physics = new EnginePhysics();
+    const state = physics.createInitialState(spec, tuning);
+    state.ignitionState = 'RUNNING';
+    state.rpm = 1800;
+
+    physics.toggleIgnition(spec, state);
+    expect(state.ignitionState).toBe('OFF');
+    expect(state.coldStartStage).toBe('SHUTOFF');
+    expect(state.shutoffSpinDown).toBeGreaterThan(0.5);
 
     for (let i = 0; i < 120; i++) {
       physics.step(spec, tuning, state, 0, 0, false, 0.02);
     }
-
-    expect(state.ignitionState).toBe('RUNNING');
-    expect(state.rpm).toBeGreaterThan(spec.idleRpm * 0.8);
-    expect(state.oilPressureBar).toBeGreaterThan(0.8);
-    expect(state.engineTempC).toBeGreaterThan(24);
+    expect(state.rpm).toBe(0);
+    expect(state.coldStartStage).toBe('OFF');
   });
 
   it('reaches rev limiter under sustained WOT in neutral without runaway RPM', () => {
@@ -56,7 +104,6 @@ describe('Engine Physics & Transmission Simulation', () => {
     }
     expect(state.boostBar).toBeGreaterThan(0.5);
 
-    // Sharp lift-off should trigger blow-off / flutter event
     physics.step(spec, tuning, state, 0, 0, false, 0.02);
     expect(state.bovEvent).toBeGreaterThan(0.2);
   });

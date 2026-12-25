@@ -21,7 +21,6 @@ export function interpolateTorque(spec: EngineSpec, rpm: number): number {
     const p1 = curve[i + 1];
     if (rpm >= p0.rpm && rpm <= p1.rpm) {
       const t = (rpm - p0.rpm) / Math.max(1, p1.rpm - p0.rpm);
-      // Smooth hermite interpolation for natural torque curve shoulders
       const s = t * t * (3 - 2 * t);
       return p0.nm + (p1.nm - p0.nm) * s;
     }
@@ -71,6 +70,10 @@ export class EnginePhysics {
   private shiftCooldownS = 0;
   private revLimiterHoldS = 0;
   private prevThrottle = 0;
+  private postCatchTimerS = 0;
+  private flarePeakMult = 1.85;
+  private isColdStartSequence = false;
+  private hasActiveFlare = false;
 
   createInitialState(spec: EngineSpec, tuning: EngineTuning): SimulationState {
     return {
@@ -94,35 +97,86 @@ export class EnginePhysics {
       speedKmh: 0,
       powerKw: 0,
       torqueNm: 0,
-      engineTempC: 24,
+      engineTempC: 20,
       oilPressureBar: 0,
-      warmupFactor: 0.08,
+      warmupFactor: 0.0,
       jakeBrakeActive: false,
       crankAngleDeg: 0,
       lastFiredCylinder: 1,
       crankTimerS: 0,
       elapsedS: 0,
-      exhaustTempC: 28,
+      exhaustTempC: 24,
       revBlipActive: false,
       shiftCutTimerS: 0,
       autoDrivePhase: 'STANDBY',
+      startupFlare: 0,
+      crankProgress: 0,
+      coldStartStage: 'OFF',
+      shutoffSpinDown: 0,
     };
+  }
+
+  private beginCranking(spec: EngineSpec, state: SimulationState, forceCold: boolean): void {
+    state.ignitionState = 'CRANKING';
+    state.crankTimerS = 0;
+    state.crankProgress = 0;
+    state.startupFlare = 0;
+    state.shutoffSpinDown = 0;
+    state.revLimiterActive = false;
+    state.jakeBrakeActive = false;
+    state.autoDrive = false;
+    state.throttle = 0;
+    state.brake = 0;
+    this.postCatchTimerS = 0;
+
+    if (forceCold) {
+      state.engineTempC = 20;
+      state.exhaustTempC = 24;
+      state.warmupFactor = 0.0;
+      state.rpm = 0;
+      state.speedKmh = 0;
+      state.oilPressureBar = 0;
+      if (!spec.isAircraft) state.gear = 0;
+    } else {
+      state.engineTempC = Math.max(20, state.engineTempC);
+    }
+
+    const coldness = clamp(1 - (state.engineTempC - 20) / Math.max(15, spec.operatingTempC - 20), 0, 1);
+    this.isColdStartSequence = coldness > 0.35;
+    // Real engines flare higher when cold (e.g. ~1.95x warm idle on gas/exotic, ~1.55x on diesel/radial)
+    this.flarePeakMult = spec.isDiesel
+      ? 1.38 + coldness * 0.24
+      : spec.isAircraft
+        ? 1.32 + coldness * 0.20
+        : spec.isRotary
+          ? 1.85 + coldness * 0.45
+          : spec.redlineRpm >= 14000
+            ? 1.55 + coldness * 0.25
+            : 1.65 + coldness * 0.42;
+
+    state.coldStartStage = 'PRIME';
+    if (spec.isAircraft) state.gear = 1;
   }
 
   toggleIgnition(spec: EngineSpec, state: SimulationState): void {
     if (state.ignitionState === 'OFF' || state.ignitionState === 'STALLING') {
-      state.ignitionState = 'CRANKING';
-      state.crankTimerS = 0;
-      state.engineTempC = Math.max(22, state.engineTempC);
-      if (spec.isAircraft) state.gear = 1;
+      this.beginCranking(spec, state, false);
     } else {
       state.ignitionState = 'OFF';
       state.autoDrive = false;
       state.revLimiterActive = false;
       state.jakeBrakeActive = false;
       state.throttle = 0;
+      state.startupFlare = 0;
+      state.crankProgress = 0;
+      state.shutoffSpinDown = state.rpm > 120 ? 1.0 : 0.0;
+      state.coldStartStage = state.rpm > 120 ? 'SHUTOFF' : 'OFF';
       state.autoDrivePhase = 'STANDBY';
     }
+  }
+
+  triggerColdStart(spec: EngineSpec, state: SimulationState): void {
+    this.beginCranking(spec, state, true);
   }
 
   killEngine(state: SimulationState): void {
@@ -132,6 +186,10 @@ export class EnginePhysics {
     state.jakeBrakeActive = false;
     state.throttle = 0;
     state.brake = 0;
+    state.startupFlare = 0;
+    state.crankProgress = 0;
+    state.shutoffSpinDown = state.rpm > 120 ? 1.0 : 0.0;
+    state.coldStartStage = state.rpm > 120 ? 'SHUTOFF' : 'OFF';
     state.autoDrivePhase = 'STOPPED';
   }
 
@@ -218,14 +276,27 @@ export class EnginePhysics {
       cmdThrottle = Math.max(cmdThrottle, 0.94);
     }
 
-    // Smooth pedal response so transitions feel weighty and realistic
-    const pedalRate = cmdThrottle > state.throttle ? 12.0 : 9.5;
+    const pedalRate = cmdThrottle > state.throttle ? 12.5 : 10.0;
     state.throttle += (cmdThrottle - state.throttle) * clamp(pedalRate * dt, 0, 1);
     state.brake += (cmdBrake - state.brake) * clamp(10.0 * dt, 0, 1);
 
-    // Handle OFF state
+    // Handle OFF / realistic compression spin-down shutoff
     if (state.ignitionState === 'OFF') {
-      state.rpm = Math.max(0, state.rpm - Math.max(550, state.rpm * 2.6) * dt);
+      const prevRpm = state.rpm;
+      if (prevRpm > 40) {
+        // Real engines slow faster as compression strokes grab the spinning crank below 600 RPM
+        const compDrag = prevRpm < 700 ? 1.55 : 1.0;
+        const ripple = 1 + 0.36 * Math.pow(Math.abs(Math.sin((state.crankAngleDeg * Math.PI) / (spec.cycleDeg / Math.max(2, spec.cylinders)))), 2);
+        const dropRate = Math.max(480, prevRpm * 2.45) * compDrag * ripple;
+        state.rpm = Math.max(0, prevRpm - dropRate * dt);
+        state.shutoffSpinDown = clamp(state.rpm / Math.max(300, tuning.idleRpm), 0, 1);
+        state.coldStartStage = 'SHUTOFF';
+      } else {
+        state.rpm = 0;
+        state.shutoffSpinDown = 0;
+        state.coldStartStage = 'OFF';
+      }
+
       state.speedKmh = Math.max(0, state.speedKmh - (22 + state.brake * 65) * dt);
       state.boostBar += (0 - state.boostBar) * clamp(8 * dt, 0, 1);
       state.turboSpool = Math.max(0, state.turboSpool - dt * 1.4);
@@ -233,40 +304,113 @@ export class EnginePhysics {
       state.torqueNm = 0;
       state.powerKw = 0;
       state.load = 0;
+      state.startupFlare = 0;
+      state.crankProgress = 0;
       state.revLimiterActive = false;
       state.jakeBrakeActive = false;
       state.oilPressureBar = Math.max(0, state.oilPressureBar - dt * 3.5);
-      state.engineTempC = Math.max(22, state.engineTempC - dt * 0.45);
-      state.exhaustTempC = Math.max(28, state.exhaustTempC - dt * 4.5);
+      state.engineTempC = Math.max(20, state.engineTempC - dt * 0.45);
+      state.exhaustTempC = Math.max(24, state.exhaustTempC - dt * 4.5);
       state.crankAngleDeg = (state.crankAngleDeg + (state.rpm / 60) * 360 * dt) % spec.cycleDeg;
       this.prevThrottle = state.throttle;
       return;
     }
 
-    // Starter cranking phase before catch flare
+    // Realistic Multi-Stage Cold Start: Key-On Prime -> Compression-Drag Cranking -> Pre-Catch Sputter
     if (state.ignitionState === 'CRANKING') {
+      const primeDurationS = 0.14;
+      const coldExtraS = (1 - clamp(state.warmupFactor, 0, 1)) * (spec.isDiesel ? 0.55 : spec.isAircraft ? 0.45 : 0.32);
+      const totalCrankS = primeDurationS + spec.starterDurationS + coldExtraS;
+
       state.crankTimerS += dt;
-      const crankTarget = spec.crankRpm * (0.94 + 0.08 * Math.sin(state.crankTimerS * 26));
-      state.rpm += (crankTarget - state.rpm) * clamp(8.5 * dt, 0, 1);
-      state.oilPressureBar = Math.min(1.1, state.oilPressureBar + dt * 1.5);
-      state.boostBar = -0.18;
-      state.load = 0.25;
+      state.crankProgress = clamp(state.crankTimerS / Math.max(0.4, totalCrankS), 0, 1);
+      state.startupFlare = 0;
+      state.shutoffSpinDown = 0;
+
+      if (state.crankTimerS < primeDurationS) {
+        state.coldStartStage = 'PRIME';
+        state.rpm = 0;
+        state.oilPressureBar = 0;
+        state.boostBar = 0;
+        state.load = 0.05;
+        this.prevThrottle = state.throttle;
+        return;
+      }
+
+      state.coldStartStage = 'CRANKING';
+      const crankFrac = clamp((state.crankTimerS - primeDurationS) / Math.max(0.3, totalCrankS - primeDurationS), 0, 1);
+
+      // Authentic compression-stroke speed ripple: crank drags strongly near TDC of each cylinder!
+      const cylPerRev = Math.max(1, spec.cylinders / (spec.cycleDeg === 360 ? 1 : 2));
+      const compPhase = ((state.crankAngleDeg / 360) * cylPerRev * Math.PI * 2);
+      const compressionDrag = 0.72 + 0.30 * Math.sin(compPhase + Math.PI * 0.4);
+
+      // During final 32% of cranking, early sputtering catches accelerate the crank toward firing speed
+      const sputterBoost =
+        crankFrac > 0.68
+          ? ((crankFrac - 0.68) / 0.32) * (spec.crankRpm * 1.15) * (0.7 + 0.5 * Math.sin(state.crankTimerS * 31))
+          : 0;
+
+      const crankTarget = spec.crankRpm * compressionDrag + Math.max(0, sputterBoost);
+      state.rpm += (crankTarget - state.rpm) * clamp(11.5 * dt, 0, 1);
+      state.oilPressureBar = Math.min(1.4, state.oilPressureBar + dt * 1.35);
+      state.boostBar = -0.18 + 0.06 * Math.sin(compPhase);
+      state.load = 0.28 + (crankFrac > 0.68 ? 0.22 : 0);
       state.crankAngleDeg = (state.crankAngleDeg + (state.rpm / 60) * 360 * dt) % spec.cycleDeg;
 
-      if (state.crankTimerS >= spec.starterDurationS) {
+      if (state.crankTimerS >= totalCrankS) {
         state.ignitionState = 'RUNNING';
-        // Authentic ignition catch flare slightly above idle
-        state.rpm = Math.max(state.rpm, tuning.idleRpm * 1.42);
+        state.crankProgress = 1;
+        this.postCatchTimerS = 0;
+        this.hasActiveFlare = true;
+        // NO instant RPM teleport! Start smoothly from cranking speed + initial catch kick.
+        state.rpm = Math.max(state.rpm, spec.crankRpm * 1.35);
+        state.startupFlare = 1.0;
+        state.coldStartStage = 'CATCH_FLARE';
       }
       this.prevThrottle = state.throttle;
       return;
     }
 
-    // Warmup & cold-start fast idle
-    const tempProgress = clamp((state.engineTempC - 22) / Math.max(10, spec.operatingTempC - 22), 0, 1);
+    // RUNNING: Cold-start catch bark flare -> Cold fast-idle -> Gradual warmup settle
+    this.postCatchTimerS += dt;
+    const tempProgress = clamp((state.engineTempC - 20) / Math.max(12, spec.operatingTempC - 20), 0, 1);
     state.warmupFactor = tempProgress;
-    const coldIdleOffset = (1 - tempProgress) * tuning.idleRpm * 0.24;
-    state.targetIdleRpm = tuning.idleRpm + coldIdleOffset;
+
+    const coldness = 1 - tempProgress;
+    // Rapid explosive cold-start flare rises quickly over 0.28s, peaks ~0.35s, decays naturally over ~1.45s
+    let flareEnv = 0;
+    if (this.hasActiveFlare) {
+      const t = this.postCatchTimerS;
+      if (t < 0.28) {
+        flareEnv = Math.sin((t / 0.28) * (Math.PI * 0.5));
+      } else if (t < 2.2) {
+        flareEnv = Math.exp(-(t - 0.28) / (spec.isDiesel ? 0.72 : 0.88));
+      } else {
+        this.hasActiveFlare = false;
+      }
+    }
+    state.startupFlare = clamp(flareEnv, 0, 1);
+
+    // Organic idle-air hunting (+/- 1.5..3.5%) so idle never feels mathematically frozen
+    const idleWander =
+      (Math.sin(state.elapsedS * 1.37) * 0.55 +
+        Math.sin(state.elapsedS * 2.91 + 1.4) * 0.30 +
+        Math.sin(state.elapsedS * 5.13 + 0.3) * 0.15) *
+      tuning.idleRpm *
+      (0.016 + 0.024 * coldness);
+
+    const fastIdleFactor = this.isColdStartSequence ? 0.34 * coldness : 0.22 * coldness;
+    const flareRpmBoost = tuning.idleRpm * (this.flarePeakMult - 1.0 - fastIdleFactor) * state.startupFlare;
+    state.targetIdleRpm = tuning.idleRpm * (1 + fastIdleFactor) + flareRpmBoost + idleWander;
+
+    if (state.startupFlare > 0.16 && this.postCatchTimerS < 2.0) {
+      state.coldStartStage = 'CATCH_FLARE';
+    } else if (tempProgress < 0.72) {
+      state.coldStartStage = 'COLD_IDLE';
+    } else {
+      state.coldStartStage = 'WARM';
+    }
 
     const exhaust = computeExhaustParams(spec, tuning);
     const rpmNorm = clamp(state.rpm / Math.max(1, spec.redlineRpm), 0, 1.15);
@@ -280,7 +424,6 @@ export class EnginePhysics {
       const rate = spoolTarget > state.turboSpool ? spoolRateUp : spoolRateDown;
       state.turboSpool += (spoolTarget - state.turboSpool) * clamp(rate * dt, 0, 1);
 
-      // Sharp throttle lift under positive boost triggers blow-off valve / surge flutter!
       const throttleDrop = this.prevThrottle - state.throttle;
       if (throttleDrop > 0.16 && state.boostBar > 0.22) {
         state.bovEvent = clamp(state.boostBar / Math.max(0.4, tuning.targetBoostBar), 0.35, 1.0);
@@ -305,12 +448,13 @@ export class EnginePhysics {
       state.boostBar += (vacuumTarget - state.boostBar) * clamp(16 * dt, 0, 1);
     }
 
-    // Idle air control keeps engine smoothly idling when off-throttle
+    // Idle air control ramps RPM smoothly during cold-start catch bark (never teleporting!)
     const idleError = state.targetIdleRpm - state.rpm;
-    const idleControlThrottle = clamp(idleError / Math.max(180, tuning.idleRpm * 0.45), 0, 0.35);
+    const iacGain = state.startupFlare > 0.25 ? 0.58 : 0.38;
+    const idleControlThrottle = clamp(idleError / Math.max(160, tuning.idleRpm * 0.38), 0, iacGain);
     const effectiveThrottle = Math.max(state.throttle, idleControlThrottle);
 
-    // Rev limiter logic (soft fuel cut, hard ignition cut, or race bounce)
+    // Rev limiter logic
     const limiterRpm = Math.min(spec.maxRpm, tuning.revLimiterRpm);
     if (state.rpm >= limiterRpm && state.throttle > 0.05) {
       state.revLimiterActive = true;
@@ -327,18 +471,19 @@ export class EnginePhysics {
       state.revLimiterActive = false;
     }
 
-    // Compute combustion torque
+    // Combustion torque
     const baseNm = interpolateTorque(spec, Math.max(300, state.rpm)) * tuning.displacementScale * exhaust.flowEfficiency;
     const boostMult = state.boostBar > 0 ? 1 + state.boostBar * (tuning.turboEnabled ? 0.62 : 0.48) : 1.0;
     const grossTorque = baseNm * boostMult * effectiveThrottle;
 
-    // Friction, pumping loss, and Diesel Jake Brake on zero-throttle overrun
     const frictionNm = baseNm * (0.09 + 0.14 * rpmNorm) + 18 * tuning.displacementScale;
     state.jakeBrakeActive = Boolean(
       spec.isDiesel &&
         tuning.jakeBrakeEnabled &&
+        state.coldStartStage !== 'CATCH_FLARE' &&
+        state.startupFlare < 0.08 &&
         state.throttle < 0.04 &&
-        state.rpm > spec.idleRpm * 1.48 &&
+        (state.gear > 0 ? state.rpm > spec.idleRpm * 1.48 : state.rpm > spec.idleRpm * 1.68) &&
         !state.revLimiterActive
     );
     const jakeBrakeNm = state.jakeBrakeActive ? baseNm * 0.44 : 0;
@@ -348,7 +493,6 @@ export class EnginePhysics {
         ? -frictionNm * 1.35
         : grossTorque - frictionNm - jakeBrakeNm;
 
-    // Traction control curbs wheel-spin spikes in 1st/2nd gear at full throttle
     if (
       !spec.isAircraft &&
       state.tractionControl &&
@@ -365,12 +509,14 @@ export class EnginePhysics {
     const inertia = Math.max(0.02, spec.flywheelInertia * tuning.inertiaScale);
 
     if (spec.isAircraft || state.gear === 0) {
-      // Free-revving or propeller-loaded dynamics
       const propDragNm = spec.isAircraft
         ? spec.peakTorqueNm * 0.72 * Math.pow(Math.max(0, state.rpm / spec.redlineRpm), 2.1)
         : 0;
-      const radPerSecDelta = ((netTorque - propDragNm) / (inertia * (spec.isAircraft ? 1.0 : 1.0))) * dt;
-      state.rpm = clamp(state.rpm + radPerSecDelta * 9.5493, 0, spec.maxRpm * 1.01);
+      // During catch flare, limit max step acceleration slightly so climb sounds visceral and believable
+      const radPerSecDelta = ((netTorque - propDragNm) / inertia) * dt;
+      const maxRpmStep = state.startupFlare > 0.3 && this.postCatchTimerS < 0.6 ? Math.max(120, tuning.idleRpm * 0.14) : 1400;
+      const rpmDelta = clamp(radPerSecDelta * 9.5493, -maxRpmStep, maxRpmStep);
+      state.rpm = clamp(state.rpm + rpmDelta, 0, spec.maxRpm * 1.01);
       if (!spec.isAircraft) {
         state.speedKmh = Math.max(0, state.speedKmh - (10 + state.brake * 68) * dt);
       } else {
@@ -389,10 +535,8 @@ export class EnginePhysics {
       const nextSpeedMps = Math.max(0, speedMps + accelMps2 * dt);
       state.speedKmh = nextSpeedMps * 3.6;
 
-      // Coupled wheel RPM blended softly near idle so engine never stalls in UI
       const wheelCoupledRpm = this.transmission.rpmFromSpeedKmh(spec, state.gear, state.speedKmh);
       if (wheelCoupledRpm < state.targetIdleRpm * 0.92 && state.throttle > 0.05) {
-        // Simulated clutch slip launch!
         const slipTarget = Math.max(state.targetIdleRpm * 1.05, state.targetIdleRpm + state.throttle * (spec.redlineRpm * 0.25));
         state.rpm += (slipTarget - state.rpm) * clamp(6.0 * dt, 0, 1);
       } else {
@@ -400,7 +544,6 @@ export class EnginePhysics {
       }
     }
 
-    // Automatic transmission shifting
     if (!spec.isAircraft && state.autoTransmission && this.shiftCooldownS <= 0 && state.gear > 0) {
       const decision = this.transmission.evaluateAutoShift(spec, state, limiterRpm);
       if (decision.didShift) {
@@ -415,25 +558,28 @@ export class EnginePhysics {
       }
     }
 
-    // Telemetry readouts
     state.torqueNm = state.revLimiterActive || state.shiftCutTimerS > 0 ? 0 : Math.max(0, grossTorque - frictionNm * 0.4);
     state.powerKw = Math.max(0, computePowerKw(state.torqueNm, state.rpm));
-    state.load = clamp(effectiveThrottle * 0.72 + clamp(state.boostBar, 0, 2) * 0.22 + (state.gear !== 0 ? 0.12 : 0), 0, 1);
+    state.load = clamp(
+      effectiveThrottle * 0.72 +
+        clamp(state.boostBar, 0, 2) * 0.22 +
+        state.startupFlare * 0.34 +
+        (state.gear !== 0 ? 0.12 : 0),
+      0,
+      1
+    );
 
-    // Thermal model: warms up steadily under load and stabilizes at operating temp
-    const heatRate = (0.65 + state.load * 3.8 + rpmNorm * 1.8) * (state.engineTempC < spec.operatingTempC ? 1 : 0.08);
+    const heatRate = (0.72 + state.load * 3.8 + rpmNorm * 1.8) * (state.engineTempC < spec.operatingTempC ? 1 : 0.08);
     const coolRate = (state.engineTempC - spec.operatingTempC) * 0.08 + state.speedKmh * 0.004;
-    state.engineTempC = clamp(state.engineTempC + (heatRate - coolRate) * dt, 22, spec.operatingTempC + 14);
+    state.engineTempC = clamp(state.engineTempC + (heatRate - coolRate) * dt, 20, spec.operatingTempC + 14);
 
-    const egtTarget = 240 + state.load * 580 + rpmNorm * 180;
-    state.exhaustTempC += (egtTarget - state.exhaustTempC) * clamp(0.85 * dt, 0, 1);
+    const egtTarget = 220 + state.load * 580 + state.startupFlare * 190 + rpmNorm * 180;
+    state.exhaustTempC += (egtTarget - state.exhaustTempC) * clamp(0.95 * dt, 0, 1);
 
-    // Oil pressure scales with RPM and drops slightly as oil warms up
-    const warmVisc = 1.18 - state.warmupFactor * 0.22;
-    const oilTarget = (1.1 + rpmNorm * (spec.maxOilPressureBar - 1.1)) * warmVisc;
-    state.oilPressureBar += (clamp(oilTarget, 0.4, 8.5) - state.oilPressureBar) * clamp(5.0 * dt, 0, 1);
+    const warmVisc = 1.24 - state.warmupFactor * 0.24;
+    const oilTarget = (1.15 + rpmNorm * (spec.maxOilPressureBar - 1.15)) * warmVisc;
+    state.oilPressureBar += (clamp(oilTarget, 0.4, 8.8) - state.oilPressureBar) * clamp(5.5 * dt, 0, 1);
 
-    // Advance crankshaft phase angle for live visualizer
     const degPerSec = (state.rpm / 60) * 360;
     state.crankAngleDeg = (state.crankAngleDeg + degPerSec * dt) % spec.cycleDeg;
 

@@ -154,20 +154,29 @@ export function computeExhaustParams(spec: EngineSpec, tuning: EngineTuning): Ex
   const bankCrossMix = clamp(spec.acoustics.bankCrossMix + ex.crossBias + hd.crossMix, 0, 0.98);
   const pipeLengthM = clamp(spec.acoustics.pipeLengthM * hd.lenScale * (0.85 + 0.3 * tuning.displacementScale), 0.35, 4.2);
 
-  // Strictly bound waveguide feedback <= 0.84 to prevent runaway oscillation.
-  const rawFeedback = spec.acoustics.waveguideFeedback * ex.feedbackMult * (0.78 + 0.24 * openFactor);
-  const waveguideFeedback = clamp(rawFeedback, 0.12, 0.84);
+  // Keep 4-stroke waveguide feedback natural (no metallic comb ringing) while preserving singing 2-stroke expansion chambers.
+  const isTwoStrokeChamber = spec.cycleDeg === 360 && !spec.isRotary;
+  const rawFeedback = isTwoStrokeChamber
+    ? spec.acoustics.waveguideFeedback * ex.feedbackMult * (0.86 + 0.16 * openFactor)
+    : spec.acoustics.waveguideFeedback * ex.feedbackMult * (0.48 + 0.16 * openFactor);
+  const waveguideFeedback = isTwoStrokeChamber
+    ? clamp(rawFeedback, 0.42, 0.82)
+    : clamp(rawFeedback, 0.14, 0.44);
   const waveguideDamping = clamp(
-    spec.acoustics.waveguideDamping + ex.dampingDelta + tuning.mufflerLevel * 0.24 - tuning.exhaustValve * 0.12,
-    0.12,
-    0.88
+    spec.acoustics.waveguideDamping +
+      ex.dampingDelta +
+      tuning.mufflerLevel * 0.24 -
+      tuning.exhaustValve * 0.10 +
+      (isTwoStrokeChamber ? -0.04 : 0.10),
+    0.16,
+    0.90
   );
 
   // Muffler cutoff sweeps dynamically with valve and muffler settings.
   const lowpassCutoffHz = clamp(
-    ex.lowpassHz * (0.42 + 0.72 * openFactor) * (tuning.exhaustType === 'stock_touring' ? 0.92 : 1.05),
-    1100,
-    14500
+    ex.lowpassHz * (0.36 + 0.78 * openFactor) * (tuning.exhaustType === 'stock_touring' ? 0.88 : 1.05),
+    950,
+    14800
   );
 
   const chamberFreqHz = clamp(ex.chamberFreqHz / Math.sqrt(tuning.displacementScale), 55, 2600);

@@ -1,6 +1,6 @@
 {
   "name": "realistic-engine-simulator",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Standalone real-time acoustic engine sound simulator and motorsport telemetry workbench with 20 physically modeled engines.",
   "author": "Eyad Aswany (Aswany-dev)",
   "type": "module",

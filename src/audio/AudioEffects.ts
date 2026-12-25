@@ -109,7 +109,7 @@ export function createImpulseResponse(
       data[i] = prev;
     }
 
-    // Distinct early reflections for spatial realism
+    // Warm smoothed early reflections (1.4 ms raised-cosine pulses eliminate metallic single-sample slap)
     const reflectionTimesMs =
       environment === 'tunnel'
         ? [11, 23, 39, 64, 98, 145]
@@ -121,10 +121,15 @@ export function createImpulseResponse(
               ? [2, 5, 9]
               : [];
 
+    const kernelLen = Math.max(8, Math.round(sampleRate * 0.0016));
     for (let r = 0; r < reflectionTimesMs.length; r++) {
-      const idx = Math.round(((reflectionTimesMs[r] + (ch === 1 ? 1.8 : 0)) / 1000) * sampleRate);
-      if (idx < length) {
-        data[idx] += (0.38 / (r + 1)) * (r % 2 === 0 ? 1 : -0.82);
+      const centerIdx = Math.round(((reflectionTimesMs[r] + (ch === 1 ? 2.1 : 0)) / 1000) * sampleRate);
+      const peakGain = (0.28 / (r + 1)) * (r % 2 === 0 ? 1 : -0.78);
+      for (let k = 0; k < kernelLen; k++) {
+        const idx = centerIdx + k;
+        if (idx >= length) break;
+        const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (kernelLen - 1));
+        data[idx] += (peakGain * win) / (kernelLen * 0.28);
       }
     }
   }

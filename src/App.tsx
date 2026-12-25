@@ -327,9 +327,28 @@ export const App: React.FC = () => {
                   <span className="led-dot" />
                   TC {uiState.tractionControl ? 'ON' : 'OFF'}
                 </span>
-                <span className={`led-pill ${uiState.warmupFactor < 0.7 ? 'warn' : ''}`}>
+                <span
+                  className={`led-pill ${
+                    uiState.coldStartStage === 'CATCH_FLARE'
+                      ? 'alert'
+                      : uiState.coldStartStage === 'PRIME' ||
+                          uiState.coldStartStage === 'CRANKING' ||
+                          uiState.coldStartStage === 'COLD_IDLE' ||
+                          uiState.coldStartStage === 'SHUTOFF'
+                        ? 'warn'
+                        : uiState.coldStartStage === 'WARM'
+                          ? 'ok'
+                          : ''
+                  }`}
+                >
                   <span className="led-dot" />
-                  {uiState.warmupFactor < 0.7 ? 'COLD START' : 'WARM'}
+                  {uiState.coldStartStage === 'CATCH_FLARE'
+                    ? 'COLD BARK'
+                    : uiState.coldStartStage === 'COLD_IDLE'
+                      ? 'COLD IDLE'
+                      : uiState.coldStartStage === 'OFF'
+                        ? 'COLD'
+                        : uiState.coldStartStage}
                 </span>
                 {selectedEngine.isDiesel && (
                   <span className={`led-pill ${uiState.jakeBrakeActive ? 'alert' : ''}`}>
@@ -457,6 +476,7 @@ export const App: React.FC = () => {
             spec={selectedEngine}
             state={uiState}
             onToggleIgnition={() => void loop.toggleIgnition()}
+            onColdStart={() => void loop.triggerColdStart()}
             onShiftUp={() => loop.shiftUp()}
             onShiftDown={() => loop.shiftDown()}
             onToggleAutoTrans={() => loop.toggleAutoTransmission()}
@@ -536,7 +556,7 @@ export const App: React.FC = () => {
 
       <footer className="app-footer">
         <span>
-          Keys: W/↑ Throttle · S/↓ Brake · X/Z Gear · Space Blip · E Ignition · G Auto/Man · T TC · A Auto-Drive · Q Stop
+          Keys: W/↑ Throttle · S/↓ Brake · X/Z Gear · Space Blip · E Ignition · C Cold Start · G Auto/Man · T TC · A Auto-Drive · Q Stop
         </span>
         <span>
           Built-in engine acoustics are real-time physical synthesis models. Load licensed WAV/OGG files in Audio &amp; Device for hybrid playback.

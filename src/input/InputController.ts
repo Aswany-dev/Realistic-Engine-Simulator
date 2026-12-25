@@ -2,6 +2,7 @@ export interface InputCallbacks {
   onShiftUp: () => void;
   onShiftDown: () => void;
   onToggleIgnition: () => void;
+  onColdStart?: () => void;
   onToggleAutoTrans: () => void;
   onToggleTractionControl: () => void;
   onToggleAutoDrive: () => void;
@@ -67,6 +68,9 @@ export class InputController {
         break;
       case 'e':
         if (!event.repeat) this.callbacks.onToggleIgnition();
+        break;
+      case 'c':
+        if (!event.repeat) this.callbacks.onColdStart?.();
         break;
       case 'g':
         if (!event.repeat) this.callbacks.onToggleAutoTrans();

@@ -267,6 +267,15 @@ export interface ExhaustAcousticParams {
   exhaustGain: number;
 }
 
+export type ColdStartStage =
+  | 'OFF'
+  | 'PRIME'
+  | 'CRANKING'
+  | 'CATCH_FLARE'
+  | 'COLD_IDLE'
+  | 'WARM'
+  | 'SHUTOFF';
+
 export interface SimulationState {
   engineId: string;
   ignitionState: IgnitionState;
@@ -323,6 +332,14 @@ export interface SimulationState {
   shiftCutTimerS: number;
   /** Active auto-drive phase label */
   autoDrivePhase: string;
+  /** Cold-start catch bark / enrichment flare intensity (0 .. 1) */
+  startupFlare: number;
+  /** Normalized cranking progress (0 .. 1) */
+  crankProgress: number;
+  /** Current cold-start / thermal / shutoff phase */
+  coldStartStage: ColdStartStage;
+  /** Normalized engine shutoff spin-down intensity (0 .. 1) */
+  shutoffSpinDown: number;
 }
 
 export interface PresetData {
